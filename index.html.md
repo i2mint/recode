@@ -592,6 +592,32 @@ decoded_frames
 [1, 2, 3]
 ```
 
+## Implicitly defined formats: ranges, numpy, and your own types
+
+`specs_from_frames` picks the struct format from the values it sees. Python ints get the
+narrowest of `h`, `i`, `q` that holds them (all values of a list or array; the first
+`peek` frames of an iterator), and numpy data its own dtype’s format:
+
+```python
+>>> from recode import specs_from_frames
+>>> specs_from_frames([1, 2, 100000])[1].chk_format
+'i'
+>>> import numpy as np
+>>> specs_from_frames(np.array([1., 2.], dtype='float32'))[1].chk_format
+'f'
+```
+
+The type-to-format table is an open registry. Register a type (subclasses follow) or a numpy dtype:
+
+```python
+>>> from fractions import Fraction
+>>> from recode import register_struct_format, struct_format_of
+>>> register_struct_format(Fraction, 'd')
+>>> specs_from_frames([Fraction(1, 2)])[1].chk_format
+'d'
+
+```
+
 ## Implicit definition of iterator
 
 ```python

@@ -10,7 +10,7 @@ Base recode objects
 | [`meta_to_frame`](#recode.base.meta_to_frame)(meta)                       | Deserializes header for deserialization of tabular data                                                                                                                                                                          |
 | [`mk_codec`](#recode.base.mk_codec)([chk_format, n_channels, ...])   | Enable the definition of codec specs based on format characters of the python struct module ([https://docs.python.org/3/library/struct.html#format-characters](https://docs.python.org/3/library/struct.html#format-characters)) |
 | [`mk_encoder_and_decoder`](#recode.base.mk_encoder_and_decoder)([chk_format, ...]) | Enable the definition of codec specs based on format characters of the python struct module ([https://docs.python.org/3/library/struct.html#format-characters](https://docs.python.org/3/library/struct.html#format-characters)) |
-| [`specs_from_frames`](#recode.base.specs_from_frames)(frames)                 | Implicitly defines the codec specs based on the frames to encode/decode.                                                                                                                                                         |
+| [`specs_from_frames`](#recode.base.specs_from_frames)(frames, \*[, peek])     | Implicitly defines the codec specs based on the frames to encode/decode.                                                                                                                                                         |
 
 ### Classes
 
@@ -388,7 +388,7 @@ should be the same)
 24
 ```
 
-### recode.base.specs_from_frames(frames)
+### recode.base.specs_from_frames(frames, , peek=1000)
 
 Implicitly defines the codec specs based on the frames to encode/decode.
 specs_from_frames returns a tuple of an iterator of frames and the defined StructCodecSpecs. If
@@ -420,4 +420,15 @@ StructCodecSpecs(chk_format='dd', n_channels=2, chk_size_bytes=16)
 >>> b = encoder(frames)
 >>> decoded_frames = list(decoder(b))
 >>> assert decoded_frames == [(1.1,2.2),(3.3,4.4)]
+```
+
+The format is read from the values seen: all of them when `frames` has a length (a
+list, an array), else the first `peek` frames. Python ints get the narrowest of
+`'h'`, `'i'`, `'q'` that holds them, and numpy scalars and arrays their own
+dtype’s format (`float32` is `'f'`). Types are looked up in an open registry:
+see `recode.register_struct_format()`.
+
+```pycon
+>>> specs_from_frames([1, 2, 100000])[1].chk_format
+'i'
 ```

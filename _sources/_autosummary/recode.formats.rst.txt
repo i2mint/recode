@@ -1,0 +1,22 @@
+recode.formats
+==============
+
+.. automodule:: recode.formats
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      INT_FORMATS
+      BIGGEST_UNSIGNED_FORMAT
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      infer_chk_format
+      register_struct_format
+      struct_format_of
+      widen_int_format
+   

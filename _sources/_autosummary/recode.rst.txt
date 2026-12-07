@@ -12,4 +12,5 @@
 
    audio
    base
+   formats
    util

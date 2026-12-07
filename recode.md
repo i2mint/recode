@@ -1,4 +1,4 @@
-> built 2026-11-22 11:34 UTC from 35af64a (master) · recode 0.1.40. Details: build_info.json
+> built 2026-12-07 07:22 UTC from 9cfbfe5 (master) · recode 0.1.41. Details: build_info.json
 
 # index.html.md
 
@@ -596,6 +596,32 @@ decoded_frames
 [1, 2, 3]
 ```
 
+## Implicitly defined formats: ranges, numpy, and your own types
+
+`specs_from_frames` picks the struct format from the values it sees. Python ints get the
+narrowest of `h`, `i`, `q` that holds them (all values of a list or array; the first
+`peek` frames of an iterator), and numpy data its own dtype’s format:
+
+```python
+>>> from recode import specs_from_frames
+>>> specs_from_frames([1, 2, 100000])[1].chk_format
+'i'
+>>> import numpy as np
+>>> specs_from_frames(np.array([1., 2.], dtype='float32'))[1].chk_format
+'f'
+```
+
+The type-to-format table is an open registry. Register a type (subclasses follow) or a numpy dtype:
+
+```python
+>>> from fractions import Fraction
+>>> from recode import register_struct_format, struct_format_of
+>>> register_struct_format(Fraction, 'd')
+>>> specs_from_frames([Fraction(1, 2)])[1].chk_format
+'d'
+
+```
+
 ## Implicit definition of iterator
 
 ```python
@@ -1142,7 +1168,7 @@ Base recode objects
 | [`meta_to_frame`](_autosummary/recode.base.html.md#recode.base.meta_to_frame)(meta)                       | Deserializes header for deserialization of tabular data                                                                                                                                                                          |
 | [`mk_codec`](_autosummary/recode.base.html.md#recode.base.mk_codec)([chk_format, n_channels, ...])   | Enable the definition of codec specs based on format characters of the python struct module ([https://docs.python.org/3/library/struct.html#format-characters](https://docs.python.org/3/library/struct.html#format-characters)) |
 | [`mk_encoder_and_decoder`](_autosummary/recode.base.html.md#recode.base.mk_encoder_and_decoder)([chk_format, ...]) | Enable the definition of codec specs based on format characters of the python struct module ([https://docs.python.org/3/library/struct.html#format-characters](https://docs.python.org/3/library/struct.html#format-characters)) |
-| [`specs_from_frames`](_autosummary/recode.base.html.md#recode.base.specs_from_frames)(frames)                 | Implicitly defines the codec specs based on the frames to encode/decode.                                                                                                                                                         |
+| [`specs_from_frames`](_autosummary/recode.base.html.md#recode.base.specs_from_frames)(frames, \*[, peek])     | Implicitly defines the codec specs based on the frames to encode/decode.                                                                                                                                                         |
 
 ### Classes
 
@@ -1520,7 +1546,7 @@ should be the same)
 24
 ```
 
-### recode.base.specs_from_frames(frames)
+### recode.base.specs_from_frames(frames, , peek=1000)
 
 Implicitly defines the codec specs based on the frames to encode/decode.
 specs_from_frames returns a tuple of an iterator of frames and the defined StructCodecSpecs. If
@@ -1553,6 +1579,148 @@ StructCodecSpecs(chk_format='dd', n_channels=2, chk_size_bytes=16)
 >>> decoded_frames = list(decoder(b))
 >>> assert decoded_frames == [(1.1,2.2),(3.3,4.4)]
 ```
+
+The format is read from the values seen: all of them when `frames` has a length (a
+list, an array), else the first `peek` frames. Python ints get the narrowest of
+`'h'`, `'i'`, `'q'` that holds them, and numpy scalars and arrays their own
+dtype’s format (`float32` is `'f'`). Types are looked up in an open registry:
+see `recode.register_struct_format()`.
+
+```pycon
+>>> specs_from_frames([1, 2, 100000])[1].chk_format
+'i'
+```
+
+
+# _autosummary/recode.formats.html.md
+
+# recode.formats
+
+An open registry of the `struct` format characters recode infers for Python types.
+
+`specs_from_frames` has to turn what it sees in the first frames (an `int`, a
+`float`, a numpy scalar…) into a [`struct`](https://docs.python.org/3/library/struct.html#module-struct) format character. That table used to be
+a closed, string-keyed dict. It is now a registry you can extend:
+
+```default
+>>> from fractions import Fraction
+>>> register_struct_format(Fraction, 'd')
+>>> struct_format_of(Fraction)
+'d'
+```
+
+Lookup is by type, along the type’s method resolution order, so a registered base class
+covers its subclasses (`bool` is registered itself, since it is an `int` subclass that
+should not become `'h'`). numpy dtypes are registered when numpy is importable, and
+looked up by dtype, so `np.float32` gives `'f'` and `np.uint8` gives `'B'`.
+
+[`widen_int_format()`](_autosummary/recode.formats.html.md#recode.formats.widen_int_format) is the range-aware part: the format a run of Python ints needs.
+
+### Module Attributes
+
+| [`INT_FORMATS`](_autosummary/recode.formats.html.md#recode.formats.INT_FORMATS)             | The signed formats an unconstrained Python `int` is widened through, narrowest first.   |
+|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`BIGGEST_UNSIGNED_FORMAT`](_autosummary/recode.formats.html.md#recode.formats.BIGGEST_UNSIGNED_FORMAT) | Used only when a value does not fit the signed ones but is a non-negative 64-bit int.   |
+
+### Functions
+
+| [`infer_chk_format`](_autosummary/recode.formats.html.md#recode.formats.infer_chk_format)(head)                     | The `chk_format` for the frames in `head` (a non-empty list of frames).                               |
+|---------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| [`register_struct_format`](_autosummary/recode.formats.html.md#recode.formats.register_struct_format)(type_or_dtype, fmt) | Make `fmt` the struct format character used for `type_or_dtype`.                                      |
+| [`struct_format_of`](_autosummary/recode.formats.html.md#recode.formats.struct_format_of)(type_or_dtype)            | The struct format character registered for a type (looked up along its MRO) or numpy dtype.           |
+| [`widen_int_format`](_autosummary/recode.formats.html.md#recode.formats.widen_int_format)(values, \*[, base])       | The narrowest of `'h'`, `'i'`, `'q'` (then `'Q'`) that holds every value, never narrower than `base`. |
+
+### recode.formats.BIGGEST_UNSIGNED_FORMAT *= 'Q'*
+
+Used only when a value does not fit the signed ones but is a non-negative 64-bit int.
+
+### recode.formats.INT_FORMATS *= ('h', 'i', 'q')*
+
+The signed formats an unconstrained Python `int` is widened through, narrowest first.
+
+### recode.formats.infer_chk_format(head)
+
+The `chk_format` for the frames in `head` (a non-empty list of frames).
+
+A frame is a scalar (one channel), a sequence or array (one channel per element), or a
+dict (one channel per value). Ints are given the narrowest format that holds every
+value seen, so `[1, 2, 100000]` is `'i'`, not a `'h'` that fails when encoding.
+
+```pycon
+>>> infer_chk_format([1, 2, 3]), infer_chk_format([1, 2, 100000])
+('h', 'i')
+>>> infer_chk_format([[1, 2.5], [3, 4.5]]), infer_chk_format([{'a': 1, 'b': 2.5}])
+('hd', 'hd')
+>>> infer_chk_format(['a'])
+Traceback (most recent call last):
+    ...
+AttributeError: Unknown data format
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### recode.formats.register_struct_format(type_or_dtype, fmt)
+
+Make `fmt` the struct format character used for `type_or_dtype`.
+
+`type_or_dtype` is a Python type (subclasses are covered too, unless they are
+registered themselves) or, when numpy is importable, a numpy dtype or anything
+`numpy.dtype` understands (`'<i2'`, `np.int16`).
+
+```pycon
+>>> class Meters(float): ...
+>>> register_struct_format(Meters, 'f')
+>>> struct_format_of(Meters)
+'f'
+>>> register_struct_format(Meters, 'not a format')
+Traceback (most recent call last):
+    ...
+ValueError: expected one struct format character, got 'not a format'
+```
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### recode.formats.struct_format_of(type_or_dtype)
+
+The struct format character registered for a type (looked up along its MRO) or numpy dtype.
+
+Raises `KeyError` naming the type when there is none.
+
+```pycon
+>>> struct_format_of(int), struct_format_of(float), struct_format_of(bool)
+('h', 'd', '?')
+>>> struct_format_of(str)
+Traceback (most recent call last):
+    ...
+KeyError: "no struct format registered for <class 'str'>: use recode.register_struct_format"
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### recode.formats.widen_int_format(values, , base='h')
+
+The narrowest of `'h'`, `'i'`, `'q'` (then `'Q'`) that holds every value, never narrower than `base`.
+
+```pycon
+>>> widen_int_format([1, 2, 3])
+'h'
+>>> widen_int_format([1, 2, 100000])
+'i'
+>>> widen_int_format([-1, 2**40])
+'q'
+>>> widen_int_format([2**63])
+'Q'
+>>> widen_int_format([2**64])
+Traceback (most recent call last):
+    ...
+ValueError: the int value 18446744073709551616 does not fit any struct integer format (it would need more than 64 bits)
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
 # _autosummary/recode.html.md
@@ -1678,10 +1846,11 @@ should be the same)
 
 ### Modules
 
-| [`audio`](_autosummary/recode.audio.html.md#module-recode.audio)   | Encoding audio                       |
-|------------------------------------------------------------------------------|--------------------------------------|
-| [`base`](_autosummary/recode.base.html.md#module-recode.base)     | Base recode objects                  |
-| [`util`](_autosummary/recode.util.html.md#module-recode.util)     | Utils for use throughout the package |
+| [`audio`](_autosummary/recode.audio.html.md#module-recode.audio)     | Encoding audio                                                                     |
+|--------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`base`](_autosummary/recode.base.html.md#module-recode.base)       | Base recode objects                                                                |
+| [`formats`](_autosummary/recode.formats.html.md#module-recode.formats) | An open registry of the `struct` format characters recode infers for Python types. |
+| [`util`](_autosummary/recode.util.html.md#module-recode.util)       | Utils for use throughout the package                                               |
 
 
 # _autosummary/recode.util.html.md
@@ -1692,17 +1861,23 @@ Utils for use throughout the package
 
 ### Functions
 
-| [`get_struct`](_autosummary/recode.util.html.md#recode.util.get_struct)(str_type)      |    |
-|----------------------------------------------------------------------------|----|
-| [`list_of_dicts`](_autosummary/recode.util.html.md#recode.util.list_of_dicts)(cols, vals) |    |
-| [`spy`](_autosummary/recode.util.html.md#recode.util.spy)(iterable[, n])        |    |
-| [`take`](_autosummary/recode.util.html.md#recode.util.take)(n, iterable)         |    |
+| [`get_struct`](_autosummary/recode.util.html.md#recode.util.get_struct)(type_or_str)   | The struct format character for a type (or the `str` of one, as before).   |
+|----------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`list_of_dicts`](_autosummary/recode.util.html.md#recode.util.list_of_dicts)(cols, vals) |                                                                            |
+| [`spy`](_autosummary/recode.util.html.md#recode.util.spy)(iterable[, n])        |                                                                            |
+| [`take`](_autosummary/recode.util.html.md#recode.util.take)(n, iterable)         |                                                                            |
 
-### recode.util.get_struct(str_type)
+### recode.util.get_struct(type_or_str)
+
+The struct format character for a type (or the `str` of one, as before).
+
+Looks the type up in the registry of [`recode.formats`](_autosummary/recode.formats.html.md#module-recode.formats) (extend it with
+`register_struct_format`).
 
 ```pycon
 >>> assert get_struct(type(1)) == 'h'
 >>> assert get_struct(type(1.001)) == 'd'
+>>> assert get_struct("<class 'float'>") == 'd'
 ```
 
 ### recode.util.list_of_dicts(cols, vals)
@@ -1736,16 +1911,18 @@ Utils for use throughout the package
 
 # About this build
 
-This documentation was built on **2026-11-22 11:34 UTC** from commit <a href="https://github.com/i2mint/recode/commit/35af64a21e4d50acfa39eaed83382b9b29f1c2a1"><code>35af64a</code></a> on branch <code>master</code>, for **recode 0.1.40** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 07:22 UTC** from commit <a href="https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d"><code>9cfbfe5</code></a> on branch <code>master</code>, for **recode 0.1.41** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.41) is behind the latest release on PyPI (0.1.42): `pip install recode` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/recode/commit/35af64a21e4d50acfa39eaed83382b9b29f1c2a1"><code>35af64a21e4d50acfa39eaed83382b9b29f1c2a1</code></a> |
+| Commit              | <a href="https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d"><code>9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d</code></a> |
 | Branch              | <code>master</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -1756,15 +1933,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/recode</code>                                                                 |
-| Run          | <a href="https://github.com/i2mint/recode/actions/runs/45017911186">45017911186</a>        |
+| Run          | <a href="https://github.com/i2mint/recode/actions/runs/47771172811">47771172811</a>        |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>35af64a21e4d50acfa39eaed83382b9b29f1c2a1</code> (in the history of the built commit) |
+| Event commit | <code>9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -1783,14 +1960,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/recode/0.1.40/">0.1.40</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/recode/0.1.42/">0.1.42</a>, newer than the documented version (0.1.41).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout 35af64a21e4d50acfa39eaed83382b9b29f1c2a1
-pip install "epythet==0.2.23"
+git checkout 9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

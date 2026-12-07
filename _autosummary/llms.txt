@@ -8,6 +8,7 @@
 - [recode](recode.html.md): Make codecs for fixed size structured chunks serialization and deserialization of
 - [recode.audio](recode.audio.html.md): Encoding audio
 - [recode.base](recode.base.html.md): Base recode objects
+- [recode.formats](recode.formats.html.md): An open registry of the &#96;struct&#96; format characters recode infers for Python types.
 - [recode.util](recode.util.html.md): Utils for use throughout the package
 
 ## Optional

@@ -119,7 +119,8 @@ should be the same)
 
 ### Modules
 
-| [`audio`](recode.audio.html.md#module-recode.audio)   | Encoding audio                       |
-|------------------------------------------------------------------------------|--------------------------------------|
-| [`base`](recode.base.html.md#module-recode.base)     | Base recode objects                  |
-| [`util`](recode.util.html.md#module-recode.util)     | Utils for use throughout the package |
+| [`audio`](recode.audio.html.md#module-recode.audio)     | Encoding audio                                                                     |
+|--------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`base`](recode.base.html.md#module-recode.base)       | Base recode objects                                                                |
+| [`formats`](recode.formats.html.md#module-recode.formats) | An open registry of the `struct` format characters recode infers for Python types. |
+| [`util`](recode.util.html.md#module-recode.util)       | Utils for use throughout the package                                               |

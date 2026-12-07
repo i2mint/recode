@@ -207,6 +207,7 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="_autosummary/recode.html">recode</a><input aria-label="Toggle navigation of recode" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.audio.html">recode.audio</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.base.html">recode.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.formats.html">recode.formats</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.util.html">recode.util</a></li>
 </ul>
 </li>
@@ -795,6 +796,29 @@ contains integers and the second contains floats, then <code class="docutils lit
 </pre></div>
 </div>
 </section>
+<section id="implicitly-defined-formats-ranges-numpy-and-your-own-types">
+<h2>Implicitly defined formats: ranges, numpy, and your own types<a class="headerlink" href="#implicitly-defined-formats-ranges-numpy-and-your-own-types" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">specs_from_frames</span></code> picks the struct format from the values it sees. Python ints get the
+narrowest of <code class="docutils literal notranslate"><span class="pre">h</span></code>, <code class="docutils literal notranslate"><span class="pre">i</span></code>, <code class="docutils literal notranslate"><span class="pre">q</span></code> that holds them (all values of a list or array; the first
+<code class="docutils literal notranslate"><span class="pre">peek</span></code> frames of an iterator), and numpy data its own dtype’s format:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">recode</span><span class="w"> </span><span class="kn">import</span> <span class="n">specs_from_frames</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">specs_from_frames</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">100000</span><span class="p">])[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">chk_format</span>
+<span class="go">'i'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">specs_from_frames</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">2.</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'float32'</span><span class="p">))[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">chk_format</span>
+<span class="go">'f'</span>
+</pre></div>
+</div>
+<p>The type-to-format table is an open registry. Register a type (subclasses follow) or a numpy dtype:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">fractions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Fraction</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">recode</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_struct_format</span><span class="p">,</span> <span class="n">struct_format_of</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">register_struct_format</span><span class="p">(</span><span class="n">Fraction</span><span class="p">,</span> <span class="s1">'d'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">specs_from_frames</span><span class="p">([</span><span class="n">Fraction</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)])[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">chk_format</span>
+<span class="go">'d'</span>
+
+</pre></div>
+</div>
+</section>
 <section id="implicit-definition-of-iterator">
 <h2>Implicit definition of iterator<a class="headerlink" href="#implicit-definition-of-iterator" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">recode</span><span class="w"> </span><span class="kn">import</span> <span class="n">specs_from_frames</span><span class="p">,</span> <span class="n">ChunkedEncoder</span><span class="p">,</span> <span class="n">IterativeDecoder</span>
@@ -873,7 +897,7 @@ the same functionality for audio files (aside from the header in <code class="do
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-22 11:34 UTC from <a href="https://github.com/i2mint/recode/commit/35af64a21e4d50acfa39eaed83382b9b29f1c2a1">35af64a</a> (master) · recode 0.1.40 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-07 07:22 UTC from <a href="https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d">9cfbfe5</a> (master) · recode 0.1.41 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -909,7 +933,7 @@ the same functionality for audio files (aside from the header in <code class="do
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=6264e773"></script>
+</div><script src="_static/documentation_options.js?v=cb249315"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

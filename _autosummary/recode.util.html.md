@@ -4,17 +4,23 @@ Utils for use throughout the package
 
 ### Functions
 
-| [`get_struct`](#recode.util.get_struct)(str_type)      |    |
-|----------------------------------------------------------------------------|----|
-| [`list_of_dicts`](#recode.util.list_of_dicts)(cols, vals) |    |
-| [`spy`](#recode.util.spy)(iterable[, n])        |    |
-| [`take`](#recode.util.take)(n, iterable)         |    |
+| [`get_struct`](#recode.util.get_struct)(type_or_str)   | The struct format character for a type (or the `str` of one, as before).   |
+|----------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`list_of_dicts`](#recode.util.list_of_dicts)(cols, vals) |                                                                            |
+| [`spy`](#recode.util.spy)(iterable[, n])        |                                                                            |
+| [`take`](#recode.util.take)(n, iterable)         |                                                                            |
 
-### recode.util.get_struct(str_type)
+### recode.util.get_struct(type_or_str)
+
+The struct format character for a type (or the `str` of one, as before).
+
+Looks the type up in the registry of [`recode.formats`](recode.formats.html.md#module-recode.formats) (extend it with
+`register_struct_format`).
 
 ```pycon
 >>> assert get_struct(type(1)) == 'h'
 >>> assert get_struct(type(1.001)) == 'd'
+>>> assert get_struct("<class 'float'>") == 'd'
 ```
 
 ### recode.util.list_of_dicts(cols, vals)
