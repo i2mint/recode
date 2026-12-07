@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-07T07:22:31Z",
+  "built_at": "2026-12-07T07:25:28Z",
   "package": {
     "name": "recode",
-    "version": "0.1.41",
+    "version": "0.1.42",
     "display_name": "recode",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d",
-    "short_commit": "9cfbfe5",
+    "commit": "9d1af8295cf924138d87818da6453b95eb284d1d",
+    "short_commit": "9d1af82",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/recode",
-    "commit_url": "https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d",
+    "commit_url": "https://github.com/i2mint/recode/commit/9d1af8295cf924138d87818da6453b95eb284d1d",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/recode",
-    "sha": "9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d",
+    "sha": "9d1af8295cf924138d87818da6453b95eb284d1d",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "47771172811",
-    "run_url": "https://github.com/i2mint/recode/actions/runs/47771172811",
+    "run_id": "47771514557",
+    "run_url": "https://github.com/i2mint/recode/actions/runs/47771514557",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,21 +55,19 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 5,
-    "objects_documented": 41
+    "modules_documented": 6,
+    "objects_documented": 48
   },
   "pypi": {
     "checked": true,
     "latest": "0.1.42",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/recode && cd recode\ngit checkout 9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/recode && cd recode\ngit checkout 9d1af8295cf924138d87818da6453b95eb284d1d\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.1.41) is behind the latest release on PyPI (0.1.42): `pip install recode` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

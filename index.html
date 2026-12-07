@@ -208,6 +208,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.audio.html">recode.audio</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.base.html">recode.base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.formats.html">recode.formats</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.header.html">recode.header</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/recode.util.html">recode.util</a></li>
 </ul>
 </li>
@@ -819,6 +820,30 @@ narrowest of <code class="docutils literal notranslate"><span class="pre">h</spa
 </pre></div>
 </div>
 </section>
+<section id="self-describing-blobs">
+<h2>Self-describing blobs<a class="headerlink" href="#self-describing-blobs" title="Link to this heading">¶</a></h2>
+<p>A blob from <code class="docutils literal notranslate"><span class="pre">mk_codec('qhh')</span></code> does not say what it holds. With <code class="docutils literal notranslate"><span class="pre">self_describing=True</span></code> it
+starts with a small header, so it decodes with nothing else known. The header holds a
+version byte, the <code class="docutils literal notranslate"><span class="pre">chk_format</span></code>, the number of channels, optional channel <code class="docutils literal notranslate"><span class="pre">names</span></code> and an
+optional <code class="docutils literal notranslate"><span class="pre">timestamp_channel</span></code> (the index of the channel that is time):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">recode</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_codec</span><span class="p">,</span> <span class="n">decode_self_describing</span><span class="p">,</span> <span class="n">read_header</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">codec</span> <span class="o">=</span> <span class="n">mk_codec</span><span class="p">(</span><span class="s1">'qhh'</span><span class="p">,</span> <span class="n">self_describing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'t'</span><span class="p">,</span> <span class="s1">'x'</span><span class="p">,</span> <span class="s1">'y'</span><span class="p">],</span> <span class="n">timestamp_channel</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">blob</span> <span class="o">=</span> <span class="n">codec</span><span class="o">.</span><span class="n">encode</span><span class="p">([(</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">1017</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">decode_self_describing</span><span class="p">(</span><span class="n">blob</span><span class="p">)</span>
+<span class="go">[(1000, 3, -1), (1017, 4, -2)]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">decode_self_describing</span><span class="p">(</span><span class="n">blob</span><span class="p">,</span> <span class="n">as_dicts</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="go">{'t': 1000, 'x': 3, 'y': -1}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">h</span> <span class="o">=</span> <span class="n">read_header</span><span class="p">(</span><span class="n">blob</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">h</span><span class="o">.</span><span class="n">chk_format</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">timestamp_channel</span>
+<span class="go">('qhh', 0)</span>
+
+</pre></div>
+</div>
+<p>It is off by default: without it the bytes are exactly what they always were, and the
+names-only header of <code class="docutils literal notranslate"><span class="pre">MetaEncoder</span></code> still decodes as before. A header of a version this
+recode does not know is refused with the versions it does. The layout is in
+<code class="docutils literal notranslate"><span class="pre">recode/header.py</span></code>.</p>
+</section>
 <section id="implicit-definition-of-iterator">
 <h2>Implicit definition of iterator<a class="headerlink" href="#implicit-definition-of-iterator" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">recode</span><span class="w"> </span><span class="kn">import</span> <span class="n">specs_from_frames</span><span class="p">,</span> <span class="n">ChunkedEncoder</span><span class="p">,</span> <span class="n">IterativeDecoder</span>
@@ -897,7 +922,7 @@ the same functionality for audio files (aside from the header in <code class="do
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-07 07:22 UTC from <a href="https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d">9cfbfe5</a> (master) · recode 0.1.41 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-07 07:25 UTC from <a href="https://github.com/i2mint/recode/commit/9d1af8295cf924138d87818da6453b95eb284d1d">9d1af82</a> (master) · recode 0.1.42 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -933,7 +958,7 @@ the same functionality for audio files (aside from the header in <code class="do
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=cb249315"></script>
+</div><script src="_static/documentation_options.js?v=eb9509fe"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

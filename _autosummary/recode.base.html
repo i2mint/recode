@@ -208,6 +208,7 @@
 <li class="toctree-l3"><a class="reference internal" href="recode.audio.html">recode.audio</a></li>
 <li class="toctree-l3 current current-page"><a class="current reference internal" href="#">recode.base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="recode.formats.html">recode.formats</a></li>
+<li class="toctree-l3"><a class="reference internal" href="recode.header.html">recode.header</a></li>
 <li class="toctree-l3"><a class="reference internal" href="recode.util.html">recode.util</a></li>
 </ul>
 </li>
@@ -504,7 +505,7 @@ An example of this can be seen below.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="recode.base.mk_codec">
-<span class="sig-prename descclassname"><span class="pre">recode.base.</span></span><span class="sig-name descname"><span class="pre">mk_codec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">chk_format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'d'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chk_size_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/recode/base.html#mk_codec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#recode.base.mk_codec" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">recode.base.</span></span><span class="sig-name descname"><span class="pre">mk_codec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">chk_format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'d'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chk_size_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">self_describing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timestamp_channel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/recode/base.html#mk_codec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#recode.base.mk_codec" title="Link to this definition">¶</a></dt>
 <dd><p>Enable the definition of codec specs based on format characters of the
 python struct module
 (<a class="reference external" href="https://docs.python.org/3/library/struct.html#format-characters">https://docs.python.org/3/library/struct.html#format-characters</a>)</p>
@@ -518,6 +519,12 @@ number of channels expressed by the <code class="code docutils literal notransla
 <li><p><strong>chk_size_bytes</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Expected number of bytes per chunk.
 If given, will assert that the chunk size expressed by the <code class="code docutils literal notranslate"><span class="pre">chk_format</span></code> is
 indeed the one expected.</p></li>
+<li><p><strong>self_describing</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – If true, the encoded blob starts with a small header holding
+the <code class="docutils literal notranslate"><span class="pre">chk_format</span></code>, number of channels, the optional <code class="docutils literal notranslate"><span class="pre">names</span></code> (one per channel)
+and the optional <code class="docutils literal notranslate"><span class="pre">timestamp_channel</span></code> (an index), so that it can be decoded by
+<code class="docutils literal notranslate"><span class="pre">decode</span></code> (or <code class="docutils literal notranslate"><span class="pre">recode.decode_self_describing</span></code>) with nothing else known.
+Off by default: the output is then exactly what it always was.
+See <a class="reference internal" href="recode.header.html#module-recode.header" title="recode.header"><code class="xref py py-mod docutils literal notranslate"><span class="pre">recode.header</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -591,7 +598,7 @@ should be the same)</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="recode.base.mk_encoder_and_decoder">
-<span class="sig-prename descclassname"><span class="pre">recode.base.</span></span><span class="sig-name descname"><span class="pre">mk_encoder_and_decoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">chk_format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'d'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chk_size_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#recode.base.mk_encoder_and_decoder" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">recode.base.</span></span><span class="sig-name descname"><span class="pre">mk_encoder_and_decoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">chk_format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'d'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chk_size_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">self_describing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timestamp_channel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#recode.base.mk_encoder_and_decoder" title="Link to this definition">¶</a></dt>
 <dd><p>Enable the definition of codec specs based on format characters of the
 python struct module
 (<a class="reference external" href="https://docs.python.org/3/library/struct.html#format-characters">https://docs.python.org/3/library/struct.html#format-characters</a>)</p>
@@ -605,6 +612,12 @@ number of channels expressed by the <code class="code docutils literal notransla
 <li><p><strong>chk_size_bytes</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Expected number of bytes per chunk.
 If given, will assert that the chunk size expressed by the <code class="code docutils literal notranslate"><span class="pre">chk_format</span></code> is
 indeed the one expected.</p></li>
+<li><p><strong>self_describing</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – If true, the encoded blob starts with a small header holding
+the <code class="docutils literal notranslate"><span class="pre">chk_format</span></code>, number of channels, the optional <code class="docutils literal notranslate"><span class="pre">names</span></code> (one per channel)
+and the optional <code class="docutils literal notranslate"><span class="pre">timestamp_channel</span></code> (an index), so that it can be decoded by
+<code class="docutils literal notranslate"><span class="pre">decode</span></code> (or <code class="docutils literal notranslate"><span class="pre">recode.decode_self_describing</span></code>) with nothing else known.
+Off by default: the output is then exactly what it always was.
+See <a class="reference internal" href="recode.header.html#module-recode.header" title="recode.header"><code class="xref py py-mod docutils literal notranslate"><span class="pre">recode.header</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -801,7 +814,7 @@ see <code class="xref py py-func docutils literal notranslate"><span class="pre"
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=cb249315"></script>
+</div><script src="../_static/documentation_options.js?v=eb9509fe"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

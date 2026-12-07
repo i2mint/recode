@@ -200,7 +200,7 @@ Deserializes header for deserialization of tabular data
 >>> assert meta_to_frame(meta)[0] == ['customer', 'apple', 'banana', 'tomato']
 ```
 
-### recode.base.mk_codec(chk_format='d', n_channels=None, chk_size_bytes=None)
+### recode.base.mk_codec(chk_format='d', n_channels=None, chk_size_bytes=None, , self_describing=False, names=None, timestamp_channel=None)
 
 Enable the definition of codec specs based on format characters of the
 python struct module
@@ -214,6 +214,12 @@ python struct module
   * **chk_size_bytes** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Expected number of bytes per chunk.
     If given, will assert that the chunk size expressed by the `chk_format` is
     indeed the one expected.
+  * **self_describing** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If true, the encoded blob starts with a small header holding
+    the `chk_format`, number of channels, the optional `names` (one per channel)
+    and the optional `timestamp_channel` (an index), so that it can be decoded by
+    `decode` (or `recode.decode_self_describing`) with nothing else known.
+    Off by default: the output is then exactly what it always was.
+    See [`recode.header`](recode.header.html.md#module-recode.header).
 * **Returns:**
   A (named)tuple with encode and decode functions
 
@@ -294,7 +300,7 @@ should be the same)
 24
 ```
 
-### recode.base.mk_encoder_and_decoder(chk_format='d', n_channels=None, chk_size_bytes=None)
+### recode.base.mk_encoder_and_decoder(chk_format='d', n_channels=None, chk_size_bytes=None, , self_describing=False, names=None, timestamp_channel=None)
 
 Enable the definition of codec specs based on format characters of the
 python struct module
@@ -308,6 +314,12 @@ python struct module
   * **chk_size_bytes** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Expected number of bytes per chunk.
     If given, will assert that the chunk size expressed by the `chk_format` is
     indeed the one expected.
+  * **self_describing** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If true, the encoded blob starts with a small header holding
+    the `chk_format`, number of channels, the optional `names` (one per channel)
+    and the optional `timestamp_channel` (an index), so that it can be decoded by
+    `decode` (or `recode.decode_self_describing`) with nothing else known.
+    Off by default: the output is then exactly what it always was.
+    See [`recode.header`](recode.header.html.md#module-recode.header).
 * **Returns:**
   A (named)tuple with encode and decode functions
 

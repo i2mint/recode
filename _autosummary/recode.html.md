@@ -123,4 +123,5 @@ should be the same)
 |--------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | [`base`](recode.base.html.md#module-recode.base)       | Base recode objects                                                                |
 | [`formats`](recode.formats.html.md#module-recode.formats) | An open registry of the `struct` format characters recode infers for Python types. |
+| [`header`](recode.header.html.md#module-recode.header)   | A self-describing header for the generic codec path (i2mint/recode#1).             |
 | [`util`](recode.util.html.md#module-recode.util)       | Utils for use throughout the package                                               |

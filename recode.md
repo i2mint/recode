@@ -1,4 +1,4 @@
-> built 2026-12-07 07:22 UTC from 9cfbfe5 (master) · recode 0.1.41. Details: build_info.json
+> built 2026-12-07 07:25 UTC from 9d1af82 (master) · recode 0.1.42. Details: build_info.json
 
 # index.html.md
 
@@ -621,6 +621,32 @@ The type-to-format table is an open registry. Register a type (subclasses follow
 'd'
 
 ```
+
+## Self-describing blobs
+
+A blob from `mk_codec('qhh')` does not say what it holds. With `self_describing=True` it
+starts with a small header, so it decodes with nothing else known. The header holds a
+version byte, the `chk_format`, the number of channels, optional channel `names` and an
+optional `timestamp_channel` (the index of the channel that is time):
+
+```python
+>>> from recode import mk_codec, decode_self_describing, read_header
+>>> codec = mk_codec('qhh', self_describing=True, names=['t', 'x', 'y'], timestamp_channel=0)
+>>> blob = codec.encode([(1000, 3, -1), (1017, 4, -2)])
+>>> decode_self_describing(blob)
+[(1000, 3, -1), (1017, 4, -2)]
+>>> decode_self_describing(blob, as_dicts=True)[0]
+{'t': 1000, 'x': 3, 'y': -1}
+>>> h = read_header(blob)
+>>> h.chk_format, h.timestamp_channel
+('qhh', 0)
+
+```
+
+It is off by default: without it the bytes are exactly what they always were, and the
+names-only header of `MetaEncoder` still decodes as before. A header of a version this
+recode does not know is refused with the versions it does. The layout is in
+`recode/header.py`.
 
 ## Implicit definition of iterator
 
@@ -1358,7 +1384,7 @@ Deserializes header for deserialization of tabular data
 >>> assert meta_to_frame(meta)[0] == ['customer', 'apple', 'banana', 'tomato']
 ```
 
-### recode.base.mk_codec(chk_format='d', n_channels=None, chk_size_bytes=None)
+### recode.base.mk_codec(chk_format='d', n_channels=None, chk_size_bytes=None, , self_describing=False, names=None, timestamp_channel=None)
 
 Enable the definition of codec specs based on format characters of the
 python struct module
@@ -1372,6 +1398,12 @@ python struct module
   * **chk_size_bytes** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Expected number of bytes per chunk.
     If given, will assert that the chunk size expressed by the `chk_format` is
     indeed the one expected.
+  * **self_describing** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If true, the encoded blob starts with a small header holding
+    the `chk_format`, number of channels, the optional `names` (one per channel)
+    and the optional `timestamp_channel` (an index), so that it can be decoded by
+    `decode` (or `recode.decode_self_describing`) with nothing else known.
+    Off by default: the output is then exactly what it always was.
+    See [`recode.header`](_autosummary/recode.header.html.md#module-recode.header).
 * **Returns:**
   A (named)tuple with encode and decode functions
 
@@ -1452,7 +1484,7 @@ should be the same)
 24
 ```
 
-### recode.base.mk_encoder_and_decoder(chk_format='d', n_channels=None, chk_size_bytes=None)
+### recode.base.mk_encoder_and_decoder(chk_format='d', n_channels=None, chk_size_bytes=None, , self_describing=False, names=None, timestamp_channel=None)
 
 Enable the definition of codec specs based on format characters of the
 python struct module
@@ -1466,6 +1498,12 @@ python struct module
   * **chk_size_bytes** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Expected number of bytes per chunk.
     If given, will assert that the chunk size expressed by the `chk_format` is
     indeed the one expected.
+  * **self_describing** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If true, the encoded blob starts with a small header holding
+    the `chk_format`, number of channels, the optional `names` (one per channel)
+    and the optional `timestamp_channel` (an index), so that it can be decoded by
+    `decode` (or `recode.decode_self_describing`) with nothing else known.
+    Off by default: the output is then exactly what it always was.
+    See [`recode.header`](_autosummary/recode.header.html.md#module-recode.header).
 * **Returns:**
   A (named)tuple with encode and decode functions
 
@@ -1723,6 +1761,136 @@ ValueError: the int value 18446744073709551616 does not fit any struct integer f
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
+# _autosummary/recode.header.html.md
+
+# recode.header
+
+A self-describing header for the generic codec path (i2mint/recode#1).
+
+A blob made by `mk_codec('qhh')` carries no hint of its `chk_format`, so it cannot be
+decoded without being told. With `mk_codec(..., self_describing=True)` the blob starts
+with a small header that says everything the decoder needs:
+
+```default
+>>> from recode import mk_codec, read_header, decode_self_describing
+>>> codec = mk_codec('qhh', self_describing=True, timestamp_channel=0)
+>>> blob = codec.encode([(1000, 3, -1), (1017, 4, -2)])
+>>> decode_self_describing(blob)  # no out-of-band argument
+[(1000, 3, -1), (1017, 4, -2)]
+>>> h = read_header(blob)
+>>> h.chk_format, h.n_channels, h.timestamp_channel
+('qhh', 3, 0)
+```
+
+Layout (version 1; every header field is little-endian whatever the `chk_format`’s own
+byte order, which is stored as part of the format string):
+
+```default
+B   version
+B   flags            bit 0: a timestamp channel is marked
+H   n_channels
+B   len(chk_format), then the chk_format (ascii)
+H   n_names          0 (no names) or n_channels; then per name: H length + utf-8
+H   timestamp channel index, only if flag bit 0 is set
+```
+
+The header is additive: `mk_codec` without `self_describing` produces exactly what it
+always did, and blobs of `recode.MetaEncoder` (names only) are untouched.
+
+### Module Attributes
+
+| [`KNOWN_VERSIONS`](_autosummary/recode.header.html.md#recode.header.KNOWN_VERSIONS)   | The header versions this build reads (an unknown one is refused, naming these).   |
+|-------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+
+### Functions
+
+| [`decode_self_describing`](_autosummary/recode.header.html.md#recode.header.decode_self_describing)(b, \*[, as_dicts])   | Decode a blob made with `self_describing=True`, knowing nothing else about it.                                                                |
+|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`make_header`](_autosummary/recode.header.html.md#recode.header.make_header)(chk_format, \*[, names, ...])   | A checked [`Header`](_autosummary/recode.header.html.md#recode.header.Header) for `chk_format` (names: one per channel; the timestamp channel: an index). |
+| [`read_header`](_autosummary/recode.header.html.md#recode.header.read_header)(b)                              | Parse the header at the start of `b`.                                                                                                         |
+
+### Classes
+
+| [`Header`](_autosummary/recode.header.html.md#recode.header.Header)(version, chk_format, n_channels[, ...])   | What a self-describing blob says about itself; `size` is the header's length in bytes.                                            |
+|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| [`SelfDescribingDecoder`](_autosummary/recode.header.html.md#recode.header.SelfDescribingDecoder)([chk_format, ...])         | Callable form of [`decode_self_describing()`](_autosummary/recode.header.html.md#recode.header.decode_self_describing), carrying the codec's expected format. |
+| [`SelfDescribingEncoder`](_autosummary/recode.header.html.md#recode.header.SelfDescribingEncoder)(header)                    | Encodes frames as a header followed by the chunks.                                                                                |
+
+### *class* recode.header.Header(version, chk_format, n_channels, names=(), timestamp_channel=None, size=0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What a self-describing blob says about itself; `size` is the header’s length in bytes.
+
+### recode.header.KNOWN_VERSIONS *= (1,)*
+
+The header versions this build reads (an unknown one is refused, naming these).
+
+### *class* recode.header.SelfDescribingDecoder(chk_format=None, n_channels=None, chk_size_bytes=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Callable form of [`decode_self_describing()`](_autosummary/recode.header.html.md#recode.header.decode_self_describing), carrying the codec’s expected format.
+
+It decodes whatever header it finds; `chk_format` is only what the codec that made
+it would write.
+
+### *class* recode.header.SelfDescribingEncoder(header)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Encodes frames as a header followed by the chunks.
+
+### recode.header.decode_self_describing(b, , as_dicts=False)
+
+Decode a blob made with `self_describing=True`, knowing nothing else about it.
+
+With `as_dicts=True` (and names in the header) each frame is a dict by name.
+
+```pycon
+>>> from recode import mk_codec
+>>> blob = mk_codec('hd', self_describing=True, names=['n', 'v']).encode([(1, 2.5)])
+>>> decode_self_describing(blob), decode_self_describing(blob, as_dicts=True)
+([(1, 2.5)], [{'n': 1, 'v': 2.5}])
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### recode.header.make_header(chk_format, , names=None, timestamp_channel=None)
+
+A checked [`Header`](_autosummary/recode.header.html.md#recode.header.Header) for `chk_format` (names: one per channel; the timestamp channel: an index).
+
+```pycon
+>>> make_header('qhh', names=['t', 'x', 'y'], timestamp_channel=0).n_channels
+3
+>>> make_header('qhh', names=['t'])
+Traceback (most recent call last):
+    ...
+ValueError: names must be empty or one per channel: got 1 names for 3 channels
+```
+
+* **Return type:**
+  [`Header`](_autosummary/recode.header.html.md#recode.header.Header)
+
+### recode.header.read_header(b)
+
+Parse the header at the start of `b`.
+
+```pycon
+>>> from recode import mk_codec
+>>> read_header(mk_codec('hh', self_describing=True).encode([(1, 2)])).chk_format
+'hh'
+>>> read_header(bytes([9, 0, 0, 0]))
+Traceback (most recent call last):
+    ...
+ValueError: unknown self-describing header version 9; this recode reads versions (1,)
+```
+
+* **Return type:**
+  [`Header`](_autosummary/recode.header.html.md#recode.header.Header)
+
+
 # _autosummary/recode.html.md
 
 # recode
@@ -1850,6 +2018,7 @@ should be the same)
 |--------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | [`base`](_autosummary/recode.base.html.md#module-recode.base)       | Base recode objects                                                                |
 | [`formats`](_autosummary/recode.formats.html.md#module-recode.formats) | An open registry of the `struct` format characters recode infers for Python types. |
+| [`header`](_autosummary/recode.header.html.md#module-recode.header)   | A self-describing header for the generic codec path (i2mint/recode#1).             |
 | [`util`](_autosummary/recode.util.html.md#module-recode.util)       | Utils for use throughout the package                                               |
 
 
@@ -1911,18 +2080,16 @@ Looks the type up in the registry of [`recode.formats`](_autosummary/recode.form
 
 # About this build
 
-This documentation was built on **2026-12-07 07:22 UTC** from commit <a href="https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d"><code>9cfbfe5</code></a> on branch <code>master</code>, for **recode 0.1.41** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 07:25 UTC** from commit <a href="https://github.com/i2mint/recode/commit/9d1af8295cf924138d87818da6453b95eb284d1d"><code>9d1af82</code></a> on branch <code>master</code>, for **recode 0.1.42** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.41) is behind the latest release on PyPI (0.1.42): `pip install recode` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d"><code>9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d</code></a> |
+| Commit              | <a href="https://github.com/i2mint/recode/commit/9d1af8295cf924138d87818da6453b95eb284d1d"><code>9d1af8295cf924138d87818da6453b95eb284d1d</code></a> |
 | Branch              | <code>master</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -1933,9 +2100,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/recode</code>                                                                 |
-| Run          | <a href="https://github.com/i2mint/recode/actions/runs/47771172811">47771172811</a>        |
+| Run          | <a href="https://github.com/i2mint/recode/actions/runs/47771514557">47771514557</a>        |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d</code> (in the history of the built commit) |
+| Event commit | <code>9d1af8295cf924138d87818da6453b95eb284d1d</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -1960,13 +2127,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/recode/0.1.42/">0.1.42</a>, newer than the documented version (0.1.41).
+Latest release: <a href="https://pypi.org/project/recode/0.1.42/">0.1.42</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout 9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d
+git checkout 9d1af8295cf924138d87818da6453b95eb284d1d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

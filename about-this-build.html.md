@@ -2,18 +2,16 @@
 
 # About this build
 
-This documentation was built on **2026-12-07 07:22 UTC** from commit <a href="https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d"><code>9cfbfe5</code></a> on branch <code>master</code>, for **recode 0.1.41** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 07:25 UTC** from commit <a href="https://github.com/i2mint/recode/commit/9d1af8295cf924138d87818da6453b95eb284d1d"><code>9d1af82</code></a> on branch <code>master</code>, for **recode 0.1.42** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.41) is behind the latest release on PyPI (0.1.42): `pip install recode` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/recode/commit/9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d"><code>9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d</code></a> |
+| Commit              | <a href="https://github.com/i2mint/recode/commit/9d1af8295cf924138d87818da6453b95eb284d1d"><code>9d1af8295cf924138d87818da6453b95eb284d1d</code></a> |
 | Branch              | <code>master</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -24,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/recode</code>                                                                 |
-| Run          | <a href="https://github.com/i2mint/recode/actions/runs/47771172811">47771172811</a>        |
+| Run          | <a href="https://github.com/i2mint/recode/actions/runs/47771514557">47771514557</a>        |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d</code> (in the history of the built commit) |
+| Event commit | <code>9d1af8295cf924138d87818da6453b95eb284d1d</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -51,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/recode/0.1.42/">0.1.42</a>, newer than the documented version (0.1.41).
+Latest release: <a href="https://pypi.org/project/recode/0.1.42/">0.1.42</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout 9cfbfe56b48b172f7b0b3d58d6d88ca24112ac2d
+git checkout 9d1af8295cf924138d87818da6453b95eb284d1d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

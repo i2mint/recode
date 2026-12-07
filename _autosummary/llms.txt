@@ -9,6 +9,7 @@
 - [recode.audio](recode.audio.html.md): Encoding audio
 - [recode.base](recode.base.html.md): Base recode objects
 - [recode.formats](recode.formats.html.md): An open registry of the &#96;struct&#96; format characters recode infers for Python types.
+- [recode.header](recode.header.html.md): A self-describing header for the generic codec path (i2mint/recode#1).
 - [recode.util](recode.util.html.md): Utils for use throughout the package
 
 ## Optional

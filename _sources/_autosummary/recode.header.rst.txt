@@ -1,0 +1,28 @@
+recode.header
+=============
+
+.. automodule:: recode.header
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      KNOWN_VERSIONS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      decode_self_describing
+      make_header
+      read_header
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Header
+      SelfDescribingDecoder
+      SelfDescribingEncoder
+   
