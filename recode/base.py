@@ -36,6 +36,10 @@ def mk_codec(
     chk_format: str = DFLT_CHK_FORMAT,
     n_channels: int = None,
     chk_size_bytes: int = None,
+    *,
+    self_describing: bool = False,
+    names=None,
+    timestamp_channel: int = None,
 ):
     r"""Enable the definition of codec specs based on format characters of the
     python struct module
@@ -48,6 +52,13 @@ def mk_codec(
     :param chk_size_bytes: Expected number of bytes per chunk.
         If given, will assert that the chunk size expressed by the `chk_format` is
         indeed the one expected.
+
+    :param self_describing: If true, the encoded blob starts with a small header holding
+        the ``chk_format``, number of channels, the optional ``names`` (one per channel)
+        and the optional ``timestamp_channel`` (an index), so that it can be decoded by
+        ``decode`` (or ``recode.decode_self_describing``) with nothing else known.
+        Off by default: the output is then exactly what it always was.
+        See :mod:`recode.header`.
 
     :return: A (named)tuple with encode and decode functions
 
@@ -116,6 +127,16 @@ def mk_codec(
 
     """
     specs = StructCodecSpecs(chk_format, n_channels, chk_size_bytes)
+    if self_describing:
+        from recode.header import SelfDescribingDecoder, SelfDescribingEncoder, make_header
+
+        header = make_header(chk_format, names=names, timestamp_channel=timestamp_channel)
+        encoder = SelfDescribingEncoder(header)
+        decoder = SelfDescribingDecoder()
+        add_coding_attributes(decoder, specs)
+        return codec_tuple(encoder, decoder)
+    if names is not None or timestamp_channel is not None:
+        raise ValueError("names and timestamp_channel need self_describing=True")
     encoder = ChunkedEncoder(frame_to_chk=specs.frame_to_chk)
     add_coding_attributes(encoder, specs)
     decoder = ChunkedDecoder(chk_to_frame=specs.chk_to_frame)

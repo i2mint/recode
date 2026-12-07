@@ -103,6 +103,14 @@ mk_codec = mk_codec
 
 from recode.util import spy, get_struct, list_of_dicts
 from recode.formats import register_struct_format, struct_format_of
+from recode.header import (
+    Header,
+    make_header,
+    read_header,
+    decode_self_describing,
+    SelfDescribingEncoder,
+    SelfDescribingDecoder,
+)
 from recode.base import *
 
 from recode.audio import (
