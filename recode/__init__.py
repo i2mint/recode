@@ -102,6 +102,7 @@ from recode.base import mk_codec  # main interface function
 mk_codec = mk_codec
 
 from recode.util import spy, get_struct, list_of_dicts
+from recode.formats import register_struct_format, struct_format_of
 from recode.base import *
 
 from recode.audio import (

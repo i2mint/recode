@@ -2,12 +2,13 @@
 
 from dataclasses import dataclass
 from typing import Union, Any
-from collections.abc import Iterable, Callable, Sequence
+from collections.abc import Iterable, Callable, Sequence, Sized
 from struct import pack, unpack, iter_unpack
 import struct
 from operator import itemgetter
 from collections import namedtuple
 from recode.util import spy, get_struct, list_of_dicts
+from recode.formats import infer_chk_format
 
 Meta = Sequence[bytes]
 Chunk = Sequence[bytes]
@@ -424,7 +425,7 @@ class StructCodecSpecs:
         return self.chk_format == getattr(other, "chk_format", None)
 
 
-def specs_from_frames(frames: Frames):
+def specs_from_frames(frames: Frames, *, peek: int = 1000):
     r"""
     Implicitly defines the codec specs based on the frames to encode/decode.
     specs_from_frames returns a tuple of an iterator of frames and the defined StructCodecSpecs. If
@@ -452,17 +453,17 @@ def specs_from_frames(frames: Frames):
     >>> b = encoder(frames)
     >>> decoded_frames = list(decoder(b))
     >>> assert decoded_frames == [(1.1,2.2),(3.3,4.4)]
-    """
-    head, frames = spy(frames)
-    head = head[0]
 
-    if isinstance(head, (int, float)):
-        format_char = get_struct(type(head))
-    elif isinstance(head, (list, tuple)):
-        format_char = "".join(get_struct(type(elmt)) for elmt in head)
-    elif isinstance(head, dict):
-        format_char = "".join(get_struct(type(value)) for value in head.values())
-    else:
-        raise AttributeError("Unknown data format")
+    The format is read from the values seen: all of them when ``frames`` has a length (a
+    list, an array), else the first ``peek`` frames. Python ints get the narrowest of
+    ``'h'``, ``'i'``, ``'q'`` that holds them, and numpy scalars and arrays their own
+    dtype's format (``float32`` is ``'f'``). Types are looked up in an open registry:
+    see :func:`recode.register_struct_format`.
+
+    >>> specs_from_frames([1, 2, 100000])[1].chk_format
+    'i'
+    """
+    head, frames = spy(frames, len(frames) if isinstance(frames, Sized) else peek)
+    format_char = infer_chk_format(head)
 
     return frames, StructCodecSpecs(format_char)
