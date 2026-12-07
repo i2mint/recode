@@ -54,7 +54,9 @@ def test_an_iterator_is_read_up_to_peek_frames_and_not_consumed():
     frames, specs = specs_from_frames(iter([1, 2, 100000]), peek=3)
     assert specs.chk_format == "i" and list(frames) == [1, 2, 100000]
     _, specs = specs_from_frames(iter([1, 2, 100000]), peek=2)
-    assert specs.chk_format == "h"  # a documented limit: what is past the peek is not seen
+    assert (
+        specs.chk_format == "h"
+    )  # a documented limit: what is past the peek is not seen
 
 
 @needs_numpy
@@ -67,8 +69,18 @@ def test_a_float32_array_infers_f_and_round_trips():
 @needs_numpy
 @pytest.mark.parametrize(
     "dtype, fmt",
-    [("int8", "b"), ("uint8", "B"), ("int16", "h"), ("uint16", "H"), ("int32", "i"),
-     ("uint32", "I"), ("int64", "q"), ("uint64", "Q"), ("float64", "d"), ("float16", "e")],
+    [
+        ("int8", "b"),
+        ("uint8", "B"),
+        ("int16", "h"),
+        ("uint16", "H"),
+        ("int32", "i"),
+        ("uint32", "I"),
+        ("int64", "q"),
+        ("uint64", "Q"),
+        ("float64", "d"),
+        ("float16", "e"),
+    ],
 )
 def test_numpy_dtypes_infer_their_own_format(dtype, fmt):
     assert specs_from_frames(np.array([1, 2, 3], dtype=dtype))[1].chk_format == fmt
@@ -124,7 +136,10 @@ def test_bool_is_its_own_format_not_an_int_one():
 
 
 def test_the_old_names_still_work():
-    assert type_to_struct["<class 'int'>"] == "h" and type_to_struct["<class 'float'>"] == "d"
+    assert (
+        type_to_struct["<class 'int'>"] == "h"
+        and type_to_struct["<class 'float'>"] == "d"
+    )
     assert get_struct(int) == "h" and get_struct("<class 'float'>") == "d"
     assert recode.get_struct(float) == "d"
     with pytest.raises(TypeError):

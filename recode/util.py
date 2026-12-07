@@ -25,7 +25,10 @@ def spy(iterable, n=1):
     return head.copy(), chain(head, it)
 
 
-from recode.formats import struct_format_of, type_to_struct  # type_to_struct: read-only alias
+from recode.formats import (
+    struct_format_of,
+    type_to_struct,
+)  # type_to_struct: read-only alias
 
 
 def get_struct(type_or_str):
