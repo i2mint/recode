@@ -128,9 +128,15 @@ def mk_codec(
     """
     specs = StructCodecSpecs(chk_format, n_channels, chk_size_bytes)
     if self_describing:
-        from recode.header import SelfDescribingDecoder, SelfDescribingEncoder, make_header
+        from recode.header import (
+            SelfDescribingDecoder,
+            SelfDescribingEncoder,
+            make_header,
+        )
 
-        header = make_header(chk_format, names=names, timestamp_channel=timestamp_channel)
+        header = make_header(
+            chk_format, names=names, timestamp_channel=timestamp_channel
+        )
         encoder = SelfDescribingEncoder(header)
         decoder = SelfDescribingDecoder()
         add_coding_attributes(decoder, specs)

@@ -23,32 +23,55 @@ def test_a_blob_decodes_with_no_out_of_band_argument():
     blob = mk_codec("qhh", self_describing=True, timestamp_channel=0).encode(TIMESERIES)
     assert decode_self_describing(blob) == TIMESERIES  # nothing but the bytes
     h = read_header(blob)
-    assert (h.chk_format, h.n_channels, h.timestamp_channel, h.names) == ("qhh", 3, 0, ())
+    assert (h.chk_format, h.n_channels, h.timestamp_channel, h.names) == (
+        "qhh",
+        3,
+        0,
+        (),
+    )
 
 
 def test_the_codec_s_own_decode_round_trips():
     codec = mk_codec("qhh", self_describing=True, timestamp_channel=0)
     assert codec.decode(codec.encode(TIMESERIES)) == TIMESERIES
-    assert (codec.encode.chk_format, codec.encode.n_channels, codec.encode.chk_size_bytes) == ("qhh", 3, 12)
+    assert (
+        codec.encode.chk_format,
+        codec.encode.n_channels,
+        codec.encode.chk_size_bytes,
+    ) == ("qhh", 3, 12)
 
 
 def test_the_body_is_exactly_the_plain_codec_output_and_the_default_is_unchanged():
     plain = mk_codec("qhh")
-    assert plain.encode(TIMESERIES) == struct.pack("qhh", 1000, 3, -1) + struct.pack("qhh", 1017, 4, -2)
+    assert plain.encode(TIMESERIES) == struct.pack("qhh", 1000, 3, -1) + struct.pack(
+        "qhh", 1017, 4, -2
+    )
     blob = mk_codec("qhh", self_describing=True).encode(TIMESERIES)
-    assert blob.endswith(plain.encode(TIMESERIES)) and len(blob) > len(plain.encode(TIMESERIES))
+    assert blob.endswith(plain.encode(TIMESERIES)) and len(blob) > len(
+        plain.encode(TIMESERIES)
+    )
 
 
 def test_names_and_the_dict_form():
-    codec = mk_codec("qhh", self_describing=True, names=["t", "x", "é"], timestamp_channel=0)
+    codec = mk_codec(
+        "qhh", self_describing=True, names=["t", "x", "é"], timestamp_channel=0
+    )
     blob = codec.encode(TIMESERIES)
     assert read_header(blob).names == ("t", "x", "é")
-    assert decode_self_describing(blob, as_dicts=True)[1] == {"t": 1017, "x": 4, "é": -2}
+    assert decode_self_describing(blob, as_dicts=True)[1] == {
+        "t": 1017,
+        "x": 4,
+        "é": -2,
+    }
 
 
 def test_a_byte_order_prefix_and_a_single_channel_survive():
     blob = mk_codec(">h", self_describing=True).encode([1, 2, 3])
-    assert read_header(blob).chk_format == ">h" and decode_self_describing(blob) == [1, 2, 3]
+    assert read_header(blob).chk_format == ">h" and decode_self_describing(blob) == [
+        1,
+        2,
+        3,
+    ]
 
 
 def test_an_empty_stream_is_a_header_only_blob():
@@ -102,6 +125,11 @@ def test_as_dicts_without_names_says_so():
 def test_an_old_names_only_blob_decodes_unchanged():
     data = [{"foo": 1.1, "bar": 2.2}, {"foo": 3.3, "bar": 4.4}]
     specs = StructCodecSpecs("dd")
-    blob = MetaEncoder(frame_to_chk=specs.frame_to_chk, frame_to_meta=frame_to_meta)(data)
+    blob = MetaEncoder(frame_to_chk=specs.frame_to_chk, frame_to_meta=frame_to_meta)(
+        data
+    )
     assert blob[:2] == b"\x07\x00"  # the old layout: length, then the joined names
-    assert MetaDecoder(chk_to_frame=specs.chk_to_frame, meta_to_frame=meta_to_frame)(blob) == data
+    assert (
+        MetaDecoder(chk_to_frame=specs.chk_to_frame, meta_to_frame=meta_to_frame)(blob)
+        == data
+    )

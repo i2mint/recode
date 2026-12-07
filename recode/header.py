@@ -55,7 +55,10 @@ class Header:
     def to_bytes(self) -> bytes:
         fmt = self.chk_format.encode("ascii")
         flags = _FLAG_TIMESTAMP if self.timestamp_channel is not None else 0
-        out = [struct.pack("<BBHB", self.version, flags, self.n_channels, len(fmt)), fmt]
+        out = [
+            struct.pack("<BBHB", self.version, flags, self.n_channels, len(fmt)),
+            fmt,
+        ]
         out.append(struct.pack("<H", len(self.names)))
         for name in self.names:
             raw = name.encode("utf-8")
@@ -90,7 +93,9 @@ def make_header(
         raise ValueError(
             f"timestamp_channel {timestamp_channel} is not one of the {specs.n_channels} channels"
         )
-    header = Header(HEADER_VERSION, chk_format, specs.n_channels, names, timestamp_channel)
+    header = Header(
+        HEADER_VERSION, chk_format, specs.n_channels, names, timestamp_channel
+    )
     return Header(**{**header.__dict__, "size": len(header.to_bytes())})
 
 
@@ -130,7 +135,9 @@ def read_header(b: bytes) -> Header:
         if pos > len(b):
             raise struct.error("a name runs past the end of the blob")
     except (struct.error, UnicodeDecodeError) as e:
-        raise ValueError(f"not a self-describing blob: the header is truncated or corrupt ({e})") from e
+        raise ValueError(
+            f"not a self-describing blob: the header is truncated or corrupt ({e})"
+        ) from e
     return Header(version, chk_format, n_channels, tuple(names), timestamp_channel, pos)
 
 
@@ -167,10 +174,14 @@ def decode_self_describing(b: bytes, *, as_dicts: bool = False) -> list:
     body = b[header.size :]
     if not body:
         return []
-    frames = ChunkedDecoder(chk_to_frame=StructCodecSpecs(header.chk_format).chk_to_frame)(body)
+    frames = ChunkedDecoder(
+        chk_to_frame=StructCodecSpecs(header.chk_format).chk_to_frame
+    )(body)
     if as_dicts:
         if not header.names:
-            raise ValueError("as_dicts=True needs names in the header (pass names= when encoding)")
+            raise ValueError(
+                "as_dicts=True needs names in the header (pass names= when encoding)"
+            )
         names = header.names
         return [dict(zip(names, f if isinstance(f, tuple) else (f,))) for f in frames]
     return frames
