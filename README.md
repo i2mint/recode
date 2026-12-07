@@ -696,6 +696,32 @@ The type-to-format table is an open registry. Register a type (subclasses follow
 
 ```
 
+## Self-describing blobs
+
+A blob from ``mk_codec('qhh')`` does not say what it holds. With ``self_describing=True`` it
+starts with a small header, so it decodes with nothing else known. The header holds a
+version byte, the ``chk_format``, the number of channels, optional channel ``names`` and an
+optional ``timestamp_channel`` (the index of the channel that is time):
+
+```python
+>>> from recode import mk_codec, decode_self_describing, read_header
+>>> codec = mk_codec('qhh', self_describing=True, names=['t', 'x', 'y'], timestamp_channel=0)
+>>> blob = codec.encode([(1000, 3, -1), (1017, 4, -2)])
+>>> decode_self_describing(blob)
+[(1000, 3, -1), (1017, 4, -2)]
+>>> decode_self_describing(blob, as_dicts=True)[0]
+{'t': 1000, 'x': 3, 'y': -1}
+>>> h = read_header(blob)
+>>> h.chk_format, h.timestamp_channel
+('qhh', 0)
+
+```
+
+It is off by default: without it the bytes are exactly what they always were, and the
+names-only header of ``MetaEncoder`` still decodes as before. A header of a version this
+recode does not know is refused with the versions it does. The layout is in
+``recode/header.py``.
+
 ## Implicit definition of iterator
 ```python
 from recode import specs_from_frames, ChunkedEncoder, IterativeDecoder
