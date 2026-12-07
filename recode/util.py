@@ -25,16 +25,22 @@ def spy(iterable, n=1):
     return head.copy(), chain(head, it)
 
 
-type_to_struct = {"<class 'int'>": "h", "<class 'float'>": "d"}
+from recode.formats import struct_format_of, type_to_struct  # type_to_struct: read-only alias
 
 
-def get_struct(str_type):
-    """
+def get_struct(type_or_str):
+    """The struct format character for a type (or the ``str`` of one, as before).
+
+    Looks the type up in the registry of :mod:`recode.formats` (extend it with
+    ``register_struct_format``).
+
     >>> assert get_struct(type(1)) == 'h'
     >>> assert get_struct(type(1.001)) == 'd'
+    >>> assert get_struct("<class 'float'>") == 'd'
     """
-    str_type = str(str_type)
-    return type_to_struct[str_type]
+    if isinstance(type_or_str, str):
+        return type_to_struct[type_or_str]
+    return struct_format_of(type_or_str)
 
 
 def list_of_dicts(cols, vals):
