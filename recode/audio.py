@@ -370,7 +370,7 @@ def wav_chunks(wav_bytes: bytes):
     """
     _check_riff_wave(wav_bytes)
     end, pos = len(wav_bytes), _RIFF_HEADER_SIZE
-    scan = _Scan({}, {})
+    scan = _Scan(bytearray(), {})
     while pos + _CHUNK_HEADER_SIZE <= end:
         chunk_id = bytes(wav_bytes[pos : pos + _CHUNK_ID_SIZE])
         (declared,) = struct.unpack(
@@ -440,14 +440,18 @@ def _wav_chunk(wav_bytes: bytes, wanted: bytes = b"data") -> tuple:
     raise ValueError(f"Not WAV bytes: no `{label}` chunk found")
 
 
+_LANDS, _STRAYS = 1, 2
+
+
 class _Scan(NamedTuple):
     """What one walk of a buffer has learned, so no later `data` chunk redoes it.
 
-    `lands_on_eof` maps a position to whether the chunk list there lands on EOF, and
+    `lands_on_eof` holds one byte per even position, filled on first use: whether the
+    chunk list there lands on EOF (`_LANDS`, `_STRAYS`, or 0 when not yet known), and
     `resume` maps an id pattern to the position before which it has no such candidate.
     """
 
-    lands_on_eof: dict
+    lands_on_eof: bytearray
     resume: dict
 
 
@@ -488,7 +492,7 @@ def _payload_end_of_overrunning_data(
 
 
 def _parses_as_chunk_list_to_eof(
-    wav_bytes: bytes, pos: int, lands_on_eof: dict
+    wav_bytes: bytes, pos: int, lands_on_eof: bytearray
 ) -> bool:
     """Does the buffer from `pos` read as a chunk list that lands on EOF (a final pad byte may be missing)?
 
@@ -496,10 +500,12 @@ def _parses_as_chunk_list_to_eof(
     position walked through (not the last step, which costs no more to redo).
     """
     end = len(wav_bytes)
-    walked, verdict = [], None
+    if not lands_on_eof:
+        lands_on_eof.extend(bytes(end // 2 + 1))
+    walked, verdict = [], 0
     while pos < end:
-        verdict = lands_on_eof.get(pos)
-        if verdict is not None or pos + _CHUNK_HEADER_SIZE > end:
+        verdict = lands_on_eof[pos // 2]  # every walked position is even
+        if verdict or pos + _CHUNK_HEADER_SIZE > end:
             break
         chunk_id = wav_bytes[pos : pos + _CHUNK_ID_SIZE]
         # A chunk id is four printable ASCII characters; anything else is audio.
@@ -512,10 +518,11 @@ def _parses_as_chunk_list_to_eof(
         if next_pos < end:
             walked.append(pos)
         pos = next_pos
-    if verdict is None:
-        verdict = pos in (end, end + 1)  # a final pad byte may be missing
-    lands_on_eof.update(dict.fromkeys(walked, verdict))
-    return verdict
+    if not verdict:  # a final pad byte may be missing
+        verdict = _LANDS if pos in (end, end + 1) else _STRAYS
+    for walked_pos in walked:
+        lands_on_eof[walked_pos // 2] = verdict
+    return verdict == _LANDS
 
 
 def header_size_of_wav_bytes(wav_bytes: bytes, meta: dict = None) -> int:
