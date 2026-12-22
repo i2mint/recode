@@ -200,7 +200,7 @@ Deserializes header for deserialization of tabular data
 >>> assert meta_to_frame(meta)[0] == ['customer', 'apple', 'banana', 'tomato']
 ```
 
-### recode.base.mk_codec(chk_format='d', n_channels=None, chk_size_bytes=None, , self_describing=False, names=None, timestamp_channel=None)
+### recode.base.mk_codec(chk_format='d', n_channels=None, chk_size_bytes=None, `*`, self_describing=False, names=None, timestamp_channel=None)
 
 Enable the definition of codec specs based on format characters of the
 python struct module
@@ -300,7 +300,7 @@ should be the same)
 24
 ```
 
-### recode.base.mk_encoder_and_decoder(chk_format='d', n_channels=None, chk_size_bytes=None, , self_describing=False, names=None, timestamp_channel=None)
+### recode.base.mk_encoder_and_decoder(chk_format='d', n_channels=None, chk_size_bytes=None, `*`, self_describing=False, names=None, timestamp_channel=None)
 
 Enable the definition of codec specs based on format characters of the
 python struct module
@@ -400,7 +400,7 @@ should be the same)
 24
 ```
 
-### recode.base.specs_from_frames(frames, , peek=1000)
+### recode.base.specs_from_frames(frames, `*`, peek=1000)
 
 Implicitly defines the codec specs based on the frames to encode/decode.
 specs_from_frames returns a tuple of an iterator of frames and the defined StructCodecSpecs. If

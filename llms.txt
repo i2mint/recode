@@ -2,18 +2,17 @@
 
 > Tools to make codecs for time-series serialization and deserialization.
 
-
 ## Pages
 
 - [recode](index.html.md): Make codecs for fixed size structured chunks serialization and deserialization of
-- [API reference](api.html.md): | &#96;recode&#96;   | Make codecs for fixed size structured chunks serialization and deserialization of seq...
+- [API reference](api.html.md): | recode | Make codecs for fixed size structured chunks serialization and deserialization of sequenc...
 - [recode](_autosummary/recode.html.md): Make codecs for fixed size structured chunks serialization and deserialization of
 - [recode.audio](_autosummary/recode.audio.html.md): Encoding audio
 - [recode.base](_autosummary/recode.base.html.md): Base recode objects
-- [recode.formats](_autosummary/recode.formats.html.md): An open registry of the &#96;struct&#96; format characters recode infers for Python types.
+- [recode.formats](_autosummary/recode.formats.html.md): An open registry of the struct format characters recode infers for Python types.
 - [recode.header](_autosummary/recode.header.html.md): A self-describing header for the generic codec path (i2mint/recode#1).
 - [recode.util](_autosummary/recode.util.html.md): Utils for use throughout the package
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-07 07:25 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 06:05 UTC from commit eb54ed6 on branch master, for recod...
 
 ## Optional
 

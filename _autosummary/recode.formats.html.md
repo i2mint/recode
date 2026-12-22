@@ -104,7 +104,7 @@ KeyError: "no struct format registered for <class 'str'>: use recode.register_st
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### recode.formats.widen_int_format(values, , base='h')
+### recode.formats.widen_int_format(values, `*`, base='h')
 
 The narrowest of `'h'`, `'i'`, `'q'` (then `'Q'`) that holds every value, never narrower than `base`.
 

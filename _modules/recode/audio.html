@@ -636,6 +636,7 @@
 <span class="sd">    """</span>
     <span class="n">_check_riff_wave</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">)</span>
     <span class="n">end</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">),</span> <span class="n">_RIFF_HEADER_SIZE</span>
+    <span class="n">scan</span> <span class="o">=</span> <span class="n">_Scan</span><span class="p">({},</span> <span class="p">{})</span>
     <span class="k">while</span> <span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_HEADER_SIZE</span> <span class="o">&lt;=</span> <span class="n">end</span><span class="p">:</span>
         <span class="n">chunk_id</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">[</span><span class="n">pos</span> <span class="p">:</span> <span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_ID_SIZE</span><span class="p">])</span>
         <span class="p">(</span><span class="n">declared</span><span class="p">,)</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span>
@@ -643,7 +644,7 @@
         <span class="p">)</span>
         <span class="n">contents</span> <span class="o">=</span> <span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_HEADER_SIZE</span>
         <span class="k">if</span> <span class="n">chunk_id</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"data"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">declared</span> <span class="o">&lt;=</span> <span class="n">end</span> <span class="o">-</span> <span class="n">contents</span><span class="p">:</span>
-            <span class="n">size</span> <span class="o">=</span> <span class="n">_payload_end_of_overrunning_data</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">,</span> <span class="n">contents</span><span class="p">)</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="n">_payload_end_of_overrunning_data</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">,</span> <span class="n">contents</span><span class="p">,</span> <span class="n">scan</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="n">end</span> <span class="o">-</span> <span class="n">contents</span><span class="p">)</span>
         <span class="k">yield</span> <span class="n">WavChunk</span><span class="p">(</span><span class="n">chunk_id</span><span class="p">,</span> <span class="n">contents</span><span class="p">,</span> <span class="n">size</span><span class="p">)</span>
@@ -706,7 +707,20 @@
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Not WAV bytes: no `</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">` chunk found"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_payload_end_of_overrunning_data</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">contents</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_Scan</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""What one walk of a buffer has learned, so no later `data` chunk redoes it.</span>
+
+<span class="sd">    `lands_on_eof` maps a position to whether the chunk list there lands on EOF, and</span>
+<span class="sd">    `resume` maps an id pattern to the position before which it has no such candidate.</span>
+<span class="sd">    """</span>
+
+    <span class="n">lands_on_eof</span><span class="p">:</span> <span class="nb">dict</span>
+    <span class="n">resume</span><span class="p">:</span> <span class="nb">dict</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_payload_end_of_overrunning_data</span><span class="p">(</span>
+    <span class="n">wav_bytes</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">contents</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">scan</span><span class="p">:</span> <span class="n">_Scan</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""How many bytes of audio a `data` chunk whose declared size overruns really has.</span>
 
 <span class="sd">    The declared size is unusable, so the extent has to come from the file itself: the</span>
@@ -727,30 +741,48 @@
     <span class="c1"># a long recording. Any other printable id is the slower second pass (so an</span>
     <span class="c1"># unknown chunk ahead of a known one is read as audio).</span>
     <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="p">(</span><span class="n">_KNOWN_CHUNK_ID</span><span class="p">,</span> <span class="n">_CHUNK_ID_AHEAD</span><span class="p">):</span>
-        <span class="k">for</span> <span class="n">found</span> <span class="ow">in</span> <span class="n">pattern</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">last</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">found</span> <span class="ow">in</span> <span class="n">pattern</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span>
+            <span class="n">wav_bytes</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">scan</span><span class="o">.</span><span class="n">resume</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">last</span>
+        <span class="p">):</span>
             <span class="n">candidate</span> <span class="o">=</span> <span class="n">found</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">candidate</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">_parses_as_chunk_list_to_eof</span><span class="p">(</span>
-                <span class="n">wav_bytes</span><span class="p">,</span> <span class="n">candidate</span>
+                <span class="n">wav_bytes</span><span class="p">,</span> <span class="n">candidate</span><span class="p">,</span> <span class="n">scan</span><span class="o">.</span><span class="n">lands_on_eof</span>
             <span class="p">):</span>
+                <span class="n">scan</span><span class="o">.</span><span class="n">resume</span><span class="p">[</span><span class="n">pattern</span><span class="p">]</span> <span class="o">=</span> <span class="n">candidate</span>
                 <span class="k">return</span> <span class="n">candidate</span> <span class="o">-</span> <span class="n">contents</span>
+        <span class="n">scan</span><span class="o">.</span><span class="n">resume</span><span class="p">[</span><span class="n">pattern</span><span class="p">]</span> <span class="o">=</span> <span class="n">end</span>
     <span class="k">return</span> <span class="n">end</span> <span class="o">-</span> <span class="n">contents</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_parses_as_chunk_list_to_eof</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">pos</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Does the buffer from `pos` read as a chunk list that lands on EOF (a final pad byte may be missing)?"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_parses_as_chunk_list_to_eof</span><span class="p">(</span>
+    <span class="n">wav_bytes</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">pos</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">lands_on_eof</span><span class="p">:</span> <span class="nb">dict</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Does the buffer from `pos` read as a chunk list that lands on EOF (a final pad byte may be missing)?</span>
+
+<span class="sd">    The answer depends only on the position, so `lands_on_eof` keeps it for every</span>
+<span class="sd">    position walked through (not the last step, which costs no more to redo).</span>
+<span class="sd">    """</span>
     <span class="n">end</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">)</span>
+    <span class="n">walked</span><span class="p">,</span> <span class="n">verdict</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">None</span>
     <span class="k">while</span> <span class="n">pos</span> <span class="o">&lt;</span> <span class="n">end</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_HEADER_SIZE</span> <span class="o">&gt;</span> <span class="n">end</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">verdict</span> <span class="o">=</span> <span class="n">lands_on_eof</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">verdict</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_HEADER_SIZE</span> <span class="o">&gt;</span> <span class="n">end</span><span class="p">:</span>
+            <span class="k">break</span>
         <span class="n">chunk_id</span> <span class="o">=</span> <span class="n">wav_bytes</span><span class="p">[</span><span class="n">pos</span> <span class="p">:</span> <span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_ID_SIZE</span><span class="p">]</span>
         <span class="c1"># A chunk id is four printable ASCII characters; anything else is audio.</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="mh">0x20</span> <span class="o">&lt;=</span> <span class="n">b</span> <span class="o">&lt;</span> <span class="mh">0x7F</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">chunk_id</span><span class="p">):</span>
-            <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">break</span>
         <span class="p">(</span><span class="n">declared</span><span class="p">,)</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span>
             <span class="s2">"&lt;I"</span><span class="p">,</span> <span class="n">wav_bytes</span><span class="p">[</span><span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_ID_SIZE</span> <span class="p">:</span> <span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_HEADER_SIZE</span><span class="p">]</span>
         <span class="p">)</span>
-        <span class="n">pos</span> <span class="o">+=</span> <span class="n">_CHUNK_HEADER_SIZE</span> <span class="o">+</span> <span class="n">declared</span> <span class="o">+</span> <span class="p">(</span><span class="n">declared</span> <span class="o">%</span> <span class="mi">2</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">pos</span> <span class="ow">in</span> <span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">end</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># a final pad byte may be missing</span>
+        <span class="n">next_pos</span> <span class="o">=</span> <span class="n">pos</span> <span class="o">+</span> <span class="n">_CHUNK_HEADER_SIZE</span> <span class="o">+</span> <span class="n">declared</span> <span class="o">+</span> <span class="p">(</span><span class="n">declared</span> <span class="o">%</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">next_pos</span> <span class="o">&lt;</span> <span class="n">end</span><span class="p">:</span>
+            <span class="n">walked</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span>
+        <span class="n">pos</span> <span class="o">=</span> <span class="n">next_pos</span>
+    <span class="k">if</span> <span class="n">verdict</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">verdict</span> <span class="o">=</span> <span class="n">pos</span> <span class="ow">in</span> <span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">end</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># a final pad byte may be missing</span>
+    <span class="n">lands_on_eof</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">walked</span><span class="p">,</span> <span class="n">verdict</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">verdict</span>
 
 
 <div class="viewcode-block" id="header_size_of_wav_bytes">
@@ -1291,7 +1323,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=eb9509fe"></script>
+</div><script src="../../_static/documentation_options.js?v=42d57d98"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -76,7 +76,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Encodes frames as a header followed by the chunks.
 
-### recode.header.decode_self_describing(b, , as_dicts=False)
+### recode.header.decode_self_describing(b, `*`, as_dicts=False)
 
 Decode a blob made with `self_describing=True`, knowing nothing else about it.
 
@@ -92,7 +92,7 @@ With `as_dicts=True` (and names in the header) each frame is a dict by name.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### recode.header.make_header(chk_format, , names=None, timestamp_channel=None)
+### recode.header.make_header(chk_format, `*`, names=None, timestamp_channel=None)
 
 A checked [`Header`](#recode.header.Header) for `chk_format` (names: one per channel; the timestamp channel: an index).
 

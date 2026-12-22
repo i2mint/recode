@@ -113,7 +113,7 @@ Alias for field number 2
 [1, 2, 3]
 ```
 
-### recode.audio.decode_wav_bytes(wav_bytes, , eight_bit_unsigned=True)
+### recode.audio.decode_wav_bytes(wav_bytes, `*`, eight_bit_unsigned=True)
 
 Decode WAV bytes into a `(waveform, sample_rate)` pair.
 
@@ -226,7 +226,7 @@ Encode waveform (e.g. list of numbers) into PCM bytes.
 b'\x01\x00\x02\x00\x03\x00'
 ```
 
-### recode.audio.encode_wav_bytes(wf, sr, width_bytes=2, n_channels=1, , eight_bit_unsigned=True)
+### recode.audio.encode_wav_bytes(wf, sr, width_bytes=2, n_channels=1, `*`, eight_bit_unsigned=True)
 
 Encode waveform (e.g. list of numbers) into PCM bytes with WAV header.
 
@@ -271,7 +271,7 @@ See that our wave_bytes can be decoded to get the original waveform and sample r
 42
 ```
 
-### recode.audio.encode_wav_header_bytes(sr, width_bytes, , n_channels=1, nframes=0, comptype=None)
+### recode.audio.encode_wav_header_bytes(sr, width_bytes, `*`, n_channels=1, nframes=0, comptype=None)
 
 Make a WAV header from given parameters.
 
@@ -314,7 +314,7 @@ defaulted) with the `decode_wav_header_bytes` inverse function.
 >>> assert encode_wav_header_bytes(**params) == header_bytes
 ```
 
-### recode.audio.extract_wav_header_from_file(filepath, , read_size=65536)
+### recode.audio.extract_wav_header_from_file(filepath, `*`, read_size=65536)
 
 Extract the header of a WAV file – everything before the audio – from its path.
 
