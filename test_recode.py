@@ -829,6 +829,36 @@ def test_wav_chunks_placeholder_without_trailer_runs_to_the_end():
     assert [(c, s) for c, _, s in wav_chunks(raw)] == [(b"fmt ", 16), (b"data", 1000)]
 
 
+@pytest.mark.parametrize("declared", [0, 0xFFFFFFFF])
+@pytest.mark.parametrize("body", [b"", b"a", b"ab"], ids=["empty", "1-byte", "2-byte"])
+@pytest.mark.parametrize("chunk_id", [b"LIST", b"zzzz"], ids=["known", "unknown"])
+def test_wav_chunks_finds_a_short_final_chunk_after_placeholder_data(
+    declared, body, chunk_id
+):
+    from recode import wav_chunks
+
+    after = chunk_id + struct.pack("<I", len(body)) + body  # no final pad byte
+    raw = _stream_wav(bytes(12), declared=declared, after=after)
+    assert [(c, s) for c, _, s in wav_chunks(raw)][1:] == [
+        (b"data", 12),
+        (chunk_id, len(body)),
+    ]
+
+
+def test_wav_chunks_placeholder_scan_memory_does_not_grow_with_the_audio():
+    import tracemalloc
+    from recode import wav_chunks
+
+    raw = _stream_wav(bytes(1_000_000), after=_chunk(b"LIST", b"INFO"))
+    tracemalloc.start()
+    try:
+        list(wav_chunks(raw))
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < len(raw) // 10
+
+
 _EMPTY_DATA = b"data\x00\x00\x00\x00"
 
 
@@ -838,7 +868,7 @@ _EMPTY_DATA = b"data\x00\x00\x00\x00"
         # no walk reaches EOF
         (b"AAAA\x00\x00\x00\x00" * 2000 + b"zz", [(b"data", 16002)]),
         # many placeholder chunks, every walk reaches EOF
-        (_EMPTY_DATA * 2000, [(b"data", 0)] * 1999 + [(b"data", 8)]),
+        (_EMPTY_DATA * 2000, [(b"data", 0)] * 2001),
         (
             (b"LIST\x00\x00\x00\x00" + _EMPTY_DATA) * 1000,
             [(b"data", 0)] + [(b"LIST", 0), (b"data", 0)] * 1000,
