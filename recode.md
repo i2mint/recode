@@ -1,4 +1,4 @@
-> built 2026-12-22 07:50 UTC from 08298c6 (master) · recode 0.1.44. Details: build_info.json
+> built 2026-12-22 21:43 UTC from 7a19db2 (master) · recode 0.1.45. Details: build_info.json
 
 # index.html.md
 
@@ -2028,18 +2028,16 @@ Looks the type up in the registry of [`recode.formats`](_autosummary/recode.form
 
 # About this build
 
-This documentation was built on **2026-12-22 07:50 UTC** from commit 08298c6 on branch master, for **recode 0.1.44** (from pyproject.toml).
+This documentation was built on **2026-12-22 21:43 UTC** from commit 7a19db2 on branch master, for **recode 0.1.45** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.44) is behind the latest release on PyPI (0.1.45): `pip install recode` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 08298c614daf38be26976002cf8e2f3d6d74f307 |
+| Commit              | 7a19db23d69a23e6bb2cc98afdaef806822226ef |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2050,9 +2048,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/recode                                                                 |
-| Run          | 51003924679                                                                   |
+| Run          | 51177389459                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 08298c614daf38be26976002cf8e2f3d6d74f307 (in the history of the built commit) |
+| Event commit | 7a19db23d69a23e6bb2cc98afdaef806822226ef (in the history of the built commit) |
 
 ## Tools
 
@@ -2077,13 +2075,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.45, newer than the documented version (0.1.44).
+Latest release: 0.1.45, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout 08298c614daf38be26976002cf8e2f3d6d74f307
+git checkout 7a19db23d69a23e6bb2cc98afdaef806822226ef
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
