@@ -1,17 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-22 06:05 UTC** from commit eb54ed6 on branch master, for **recode 0.1.43** (from pyproject.toml).
+This documentation was built on **2026-12-22 07:50 UTC** from commit 08298c6 on branch master, for **recode 0.1.44** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.43) is behind the latest release on PyPI (0.1.44): `pip install recode` gives newer code than these docs describe.
+- The documented version (0.1.44) is behind the latest release on PyPI (0.1.45): `pip install recode` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | eb54ed6cc1f81dfac0e67e2b7969f503c30a6756 |
+| Commit              | 08298c614daf38be26976002cf8e2f3d6d74f307 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/recode                                                                 |
-| Run          | 50986609547                                                                   |
+| Run          | 51003924679                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | eb54ed6cc1f81dfac0e67e2b7969f503c30a6756 (in the history of the built commit) |
+| Event commit | 08298c614daf38be26976002cf8e2f3d6d74f307 (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.44, newer than the documented version (0.1.43).
+Latest release: 0.1.45, newer than the documented version (0.1.44).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout eb54ed6cc1f81dfac0e67e2b7969f503c30a6756
+git checkout 08298c614daf38be26976002cf8e2f3d6d74f307
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
