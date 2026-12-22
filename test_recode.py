@@ -845,9 +845,7 @@ _EMPTY_DATA = b"data\x00\x00\x00\x00"
         ),
     ],
 )
-def test_wav_chunks_placeholder_scan_hops_grow_linearly(
-    monkeypatch, payload, expected
-):
+def test_wav_chunks_placeholder_scan_hops_grow_linearly(monkeypatch, payload, expected):
     """recode#21: every 8 bytes reads as an empty chunk, and each was re-walked to EOF."""
     from types import SimpleNamespace
     from recode import audio
