@@ -845,9 +845,7 @@ def test_wav_chunks_placeholder_scan_hops_grow_linearly(monkeypatch, payload):
     from types import SimpleNamespace
     from recode import audio
 
-    raw = (
-        b"RIFF\x00\x00\x00\x00WAVEdata" + struct.pack("<I", 0) + payload
-    )
+    raw = b"RIFF\x00\x00\x00\x00WAVEdata" + struct.pack("<I", 0) + payload
     hops = []
 
     def counting_unpack(fmt, buffer):
