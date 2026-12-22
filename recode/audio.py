@@ -370,6 +370,7 @@ def wav_chunks(wav_bytes: bytes):
     """
     _check_riff_wave(wav_bytes)
     end, pos = len(wav_bytes), _RIFF_HEADER_SIZE
+    scan = _Scan({}, {})
     while pos + _CHUNK_HEADER_SIZE <= end:
         chunk_id = bytes(wav_bytes[pos : pos + _CHUNK_ID_SIZE])
         (declared,) = struct.unpack(
@@ -377,7 +378,7 @@ def wav_chunks(wav_bytes: bytes):
         )
         contents = pos + _CHUNK_HEADER_SIZE
         if chunk_id == b"data" and not 0 < declared <= end - contents:
-            size = _payload_end_of_overrunning_data(wav_bytes, contents)
+            size = _payload_end_of_overrunning_data(wav_bytes, contents, scan)
         else:
             size = min(declared, end - contents)
         yield WavChunk(chunk_id, contents, size)
@@ -439,7 +440,20 @@ def _wav_chunk(wav_bytes: bytes, wanted: bytes = b"data") -> tuple:
     raise ValueError(f"Not WAV bytes: no `{label}` chunk found")
 
 
-def _payload_end_of_overrunning_data(wav_bytes: bytes, contents: int) -> int:
+class _Scan(NamedTuple):
+    """What one walk of a buffer has learned, so no later `data` chunk redoes it.
+
+    `lands_on_eof` maps a position to whether the chunk list there lands on EOF, and
+    `resume` maps an id pattern to the position before which it has no such candidate.
+    """
+
+    lands_on_eof: dict
+    resume: dict
+
+
+def _payload_end_of_overrunning_data(
+    wav_bytes: bytes, contents: int, scan: _Scan
+) -> int:
     """How many bytes of audio a `data` chunk whose declared size overruns really has.
 
     The declared size is unusable, so the extent has to come from the file itself: the
@@ -459,29 +473,33 @@ def _payload_end_of_overrunning_data(wav_bytes: bytes, contents: int) -> int:
     # really append come first: they are rare in audio, which makes that pass fast on
     # a long recording. Any other printable id is the slower second pass (so an
     # unknown chunk ahead of a known one is read as audio).
-    # Positions already walked without reaching EOF, shared by every candidate: a
-    # walk that runs into one fails too, so no stretch of chunks is walked twice.
-    dead_ends: set = set()
     for pattern in (_KNOWN_CHUNK_ID, _CHUNK_ID_AHEAD):
-        for found in pattern.finditer(wav_bytes, start, last):
+        for found in pattern.finditer(
+            wav_bytes, max(start, scan.resume.get(pattern, 0)), last
+        ):
             candidate = found.start()
             if candidate % 2 == 0 and _parses_as_chunk_list_to_eof(
-                wav_bytes, candidate, dead_ends
+                wav_bytes, candidate, scan.lands_on_eof
             ):
+                scan.resume[pattern] = candidate
                 return candidate - contents
+        scan.resume[pattern] = end
     return end - contents
 
 
-def _parses_as_chunk_list_to_eof(wav_bytes: bytes, pos: int, dead_ends: set) -> bool:
+def _parses_as_chunk_list_to_eof(
+    wav_bytes: bytes, pos: int, lands_on_eof: dict
+) -> bool:
     """Does the buffer from `pos` read as a chunk list that lands on EOF (a final pad byte may be missing)?
 
-    `dead_ends` holds positions known not to; a failing walk adds the ones it went
-    through (all but its last step, which costs no more to redo than to look up).
+    The answer depends only on the position, so `lands_on_eof` keeps it for every
+    position walked through (not the last step, which costs no more to redo).
     """
     end = len(wav_bytes)
-    walked = []
+    walked, verdict = [], None
     while pos < end:
-        if pos in dead_ends or pos + _CHUNK_HEADER_SIZE > end:
+        verdict = lands_on_eof.get(pos)
+        if verdict is not None or pos + _CHUNK_HEADER_SIZE > end:
             break
         chunk_id = wav_bytes[pos : pos + _CHUNK_ID_SIZE]
         # A chunk id is four printable ASCII characters; anything else is audio.
@@ -494,10 +512,10 @@ def _parses_as_chunk_list_to_eof(wav_bytes: bytes, pos: int, dead_ends: set) -> 
         if next_pos < end:
             walked.append(pos)
         pos = next_pos
-    if pos in (end, end + 1):  # a final pad byte may be missing
-        return True
-    dead_ends.update(walked)
-    return False
+    if verdict is None:
+        verdict = pos in (end, end + 1)  # a final pad byte may be missing
+    lands_on_eof.update(dict.fromkeys(walked, verdict))
+    return verdict
 
 
 def header_size_of_wav_bytes(wav_bytes: bytes, meta: dict = None) -> int:
