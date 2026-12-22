@@ -833,14 +833,21 @@ _EMPTY_DATA = b"data\x00\x00\x00\x00"
 
 
 @pytest.mark.parametrize(
-    "payload",
+    "payload, expected",
     [
-        b"AAAA\x00\x00\x00\x00" * 2000 + b"zz",  # no walk reaches EOF
-        _EMPTY_DATA * 2000,  # many placeholder chunks, every walk reaches EOF
-        (b"LIST\x00\x00\x00\x00" + _EMPTY_DATA) * 1000,
+        # no walk reaches EOF
+        (b"AAAA\x00\x00\x00\x00" * 2000 + b"zz", [(b"data", 16002)]),
+        # many placeholder chunks, every walk reaches EOF
+        (_EMPTY_DATA * 2000, [(b"data", 0)] * 1999 + [(b"data", 8)]),
+        (
+            (b"LIST\x00\x00\x00\x00" + _EMPTY_DATA) * 1000,
+            [(b"data", 0)] + [(b"LIST", 0), (b"data", 0)] * 1000,
+        ),
     ],
 )
-def test_wav_chunks_placeholder_scan_hops_grow_linearly(monkeypatch, payload):
+def test_wav_chunks_placeholder_scan_hops_grow_linearly(
+    monkeypatch, payload, expected
+):
     """recode#21: every 8 bytes reads as an empty chunk, and each was re-walked to EOF."""
     from types import SimpleNamespace
     from recode import audio
@@ -854,7 +861,7 @@ def test_wav_chunks_placeholder_scan_hops_grow_linearly(monkeypatch, payload):
 
     monkeypatch.setattr(audio, "struct", SimpleNamespace(unpack=counting_unpack))
     chunks = list(audio.wav_chunks(raw))
-    assert chunks[0].chunk_id == b"data"
+    assert [(c, size) for c, _, size in chunks] == expected
     assert len(hops) < len(payload) // 2  # < 1 per 2 bytes
 
 
