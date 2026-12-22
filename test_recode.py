@@ -829,6 +829,28 @@ def test_wav_chunks_placeholder_without_trailer_runs_to_the_end():
     assert [(c, s) for c, _, s in wav_chunks(raw)] == [(b"fmt ", 16), (b"data", 1000)]
 
 
+@pytest.mark.parametrize("tail", [b"", b"zz", b"LIST\x04\x00\x00\x00INFO"])
+def test_wav_chunks_placeholder_scan_hops_grow_linearly(monkeypatch, tail):
+    """recode#21: every 8 bytes reads as an empty chunk, and each was re-walked to EOF."""
+    from types import SimpleNamespace
+    from recode import audio
+
+    payload = b"AAAA\x00\x00\x00\x00" * 2000 + tail
+    raw = (
+        b"RIFF\x00\x00\x00\x00WAVEdata" + struct.pack("<I", 0) + payload
+    )
+    hops = []
+
+    def counting_unpack(fmt, buffer):
+        hops.append(None)
+        return struct.unpack(fmt, buffer)
+
+    monkeypatch.setattr(audio, "struct", SimpleNamespace(unpack=counting_unpack))
+    chunks = list(audio.wav_chunks(raw))
+    assert chunks[0].chunk_id == b"data"
+    assert len(hops) < len(payload) // 2
+
+
 def test_wav_chunks_clips_a_truncated_chunk_and_refuses_non_wav():
     from recode import wav_chunks
 
