@@ -41,11 +41,12 @@ import re
 import struct
 import warnings
 import wave
+from dataclasses import dataclass
 from io import BytesIO
 from typing import NamedTuple, Union
 from collections.abc import Iterable
 from numbers import Number
-from recode.base import mk_codec
+from recode.base import Decoder, Encoder, mk_codec
 from wave import Wave_write, Wave_read
 
 Width = Union[str, int]
@@ -109,46 +110,61 @@ def mk_pcm_audio_codec(width: Width = 16, n_channels: int = 1):
     return mk_codec(struct_char * n_channels, n_channels=n_channels)
 
 
-def _mk_pcm24_codec(n_channels: int):
-    r"""The 24-bit PCM codec: `struct` has no 3-byte format, so go through 4 bytes.
+# The fourth byte of a 24-bit sample, by its third: the sign again.
+_SIGN_BYTE = bytes(0xFF if byte & 0x80 else 0 for byte in range(256))
 
-    A sample is the upper three bytes of a little-endian 32-bit one.
+
+@dataclass
+class _Pcm24Coding:
+    """What the two sides of the 24-bit codec share.
+
+    `struct` has no 3-byte format, so samples go through little-endian 32-bit ones, whose
+    fourth byte only repeats the sign.
+    """
+
+    codec32: tuple
+    n_channels: int
+    chk_size_bytes: int
+    chk_format: str = None  # none in `struct`
+
+
+class _Pcm24Encoder(_Pcm24Coding, Encoder):
+    def __call__(self, frames: Waveform) -> bytes:
+        pcm = bytearray(self.codec32.encode(frames))
+        if pcm[3::4] != pcm[2::4].translate(_SIGN_BYTE):
+            raise struct.error(
+                f"24-bit samples go from {-(2**23)} to {2**23 - 1}: some do not fit"
+            )
+        del pcm[3::4]
+        return bytes(pcm)
+
+
+class _Pcm24Decoder(_Pcm24Coding, Decoder):
+    def __call__(self, b: bytes) -> list:
+        b = bytes(b)
+        if len(b) % self.chk_size_bytes:
+            raise struct.error(
+                f"24-bit PCM of {self.n_channels} channel(s) comes in frames of "
+                f"{self.chk_size_bytes} bytes: {len(b)} bytes are not whole frames"
+            )
+        wide = bytearray(len(b) // 3 * 4)
+        wide[0::4], wide[1::4], wide[2::4] = b[0::3], b[1::3], b[2::3]
+        wide[3::4] = b[2::3].translate(_SIGN_BYTE)
+        return self.codec32.decode(bytes(wide))
+
+
+def _mk_pcm24_codec(n_channels: int):
+    r"""The 24-bit PCM codec, which `mk_codec` cannot make.
 
     >>> codec = _mk_pcm24_codec(2)
     >>> codec.decode(b'\xff\xff\x7f\x00\x00\x80')
     [(8388607, -8388608)]
     """
     codec32 = mk_codec("<" + "i" * n_channels, n_channels=n_channels)
-    frame_size = 3 * n_channels
-
-    def widen(sample) -> int:
-        sample = operator.index(sample)
-        if not -(2**23) <= sample < 2**23:
-            raise struct.error(
-                f"24-bit samples go from {-(2**23)} to {2**23 - 1}: {sample} does not fit"
-            )
-        return sample << 8
-
-    def encode(wf: Waveform) -> bytes:
-        pcm = bytearray(codec32.encode(_map_samples(widen, wf)))
-        del pcm[::4]
-        return bytes(pcm)
-
-    def decode(pcm_bytes: bytes):
-        if len(pcm_bytes) % frame_size:
-            raise struct.error(
-                f"24-bit PCM of {n_channels} channel(s) comes in frames of {frame_size} "
-                f"bytes: {len(pcm_bytes)} bytes are not whole frames"
-            )
-        wide = bytearray(len(pcm_bytes) // 3 * 4)
-        for i in range(3):
-            wide[i + 1 :: 4] = pcm_bytes[i::3]
-        return _map_samples(lambda sample: sample >> 8, codec32.decode(bytes(wide)))
-
-    for function in (encode, decode):
-        function.chk_format = None  # none in `struct`
-        function.n_channels, function.chk_size_bytes = n_channels, frame_size
-    return codec32._replace(encode=encode, decode=decode)
+    coding = dict(codec32=codec32, n_channels=n_channels, chk_size_bytes=3 * n_channels)
+    return codec32._replace(
+        encode=_Pcm24Encoder(**coding), decode=_Pcm24Decoder(**coding)
+    )
 
 
 def encode_pcm_bytes(wf: Waveform, width: Width = 16, n_channels: int = 1):
@@ -228,14 +244,6 @@ class ShortWavData(UserWarning):
     """
 
 
-def _map_samples(func, frames):
-    """`func` of every sample, keeping the mono (flat) or multichannel (grouped) shape."""
-    return [
-        tuple(map(func, frame)) if isinstance(frame, Iterable) else func(frame)
-        for frame in frames
-    ]
-
-
 def _shift_samples(frames, by: int):
     """Add `by` to every sample, keeping the mono (flat) or multichannel (grouped) shape.
 
@@ -265,7 +273,10 @@ def _shift_samples(frames, by: int):
     def shift(sample):
         return operator.index(sample) + by
 
-    return _map_samples(shift, frames)
+    return [
+        tuple(map(shift, frame)) if isinstance(frame, Iterable) else shift(frame)
+        for frame in frames
+    ]
 
 
 def decode_wav_bytes(wav_bytes: bytes, *, eight_bit_unsigned: bool = True):

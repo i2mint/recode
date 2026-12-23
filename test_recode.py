@@ -965,13 +965,29 @@ def test_24_bit_wav_files_are_read_and_written():
         assert decode_wav_bytes(stereo[:-2])[0] == frames[:2]
 
 
+def test_the_24_bit_codec_is_like_the_others():
+    import pickle
+
+    from recode.audio import mk_pcm_audio_codec
+
+    codec = mk_pcm_audio_codec(24, 2)
+    for coder in codec:
+        assert (coder.n_channels, coder.chk_size_bytes) == (2, 6)
+        assert coder.chk_format is None
+    assert codec == mk_pcm_audio_codec("int24", 2) != mk_pcm_audio_codec(24)
+    frames = [(1, -1), (-(2**23), 2**23 - 1)]
+    encode, decode = pickle.loads(pickle.dumps(codec))
+    assert decode(encode(frames)) == frames
+    assert decode(memoryview(encode(frames)).cast("H")) == frames
+
+
 def test_24_bit_says_what_does_not_fit():
     from recode.audio import decode_pcm_bytes, encode_pcm_bytes
 
     for sample in (2**23, -(2**23) - 1):
-        with pytest.raises(struct.error, match=str(sample)):
-            encode_pcm_bytes([sample], 24)
-    with pytest.raises(TypeError):
+        with pytest.raises(struct.error, match="do not fit"):
+            encode_pcm_bytes([1, sample], 24)
+    with pytest.raises(struct.error):
         encode_pcm_bytes([0.5], 24)
     with pytest.raises(struct.error, match="whole frames"):
         decode_pcm_bytes(b"1234", 24)
