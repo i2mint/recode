@@ -1,4 +1,4 @@
-> built 2026-12-22 21:43 UTC from 7a19db2 (master) · recode 0.1.45. Details: build_info.json
+> built 2026-12-23 13:44 UTC from 2457ad8 (master) · recode 0.1.46. Details: build_info.json
 
 # index.html.md
 
@@ -1210,6 +1210,25 @@ what we encode to get back the same thing:
 ...         assert decode(encoded) == wf
 ```
 
+24-bit samples take 3 bytes each:
+
+```pycon
+>>> encode, decode = mk_pcm_audio_codec('int24')
+>>> encode([1, -2])
+b'\x01\x00\x00\xfe\xff\xff'
+>>> decode(encode([1, -2]))
+[1, -2]
+```
+
+A width that is not in the table is refused by name:
+
+```pycon
+>>> mk_pcm_audio_codec('int12')
+Traceback (most recent call last):
+  ...
+ValueError: Unknown sample width: 'int12'. ...
+```
+
 ### recode.audio.num_find_num_type_for(num, target_num_sys='struct', num_sys_search_order=('n_bits', 'n_bytes', 'dtype', 'pyaudio', 'soundfile'))
 
 Find the target_num_sys equivalent of input num checking multiple unit options
@@ -2028,7 +2047,7 @@ Looks the type up in the registry of [`recode.formats`](_autosummary/recode.form
 
 # About this build
 
-This documentation was built on **2026-12-22 21:43 UTC** from commit 7a19db2 on branch master, for **recode 0.1.45** (from pyproject.toml).
+This documentation was built on **2026-12-23 13:44 UTC** from commit 2457ad8 on branch master, for **recode 0.1.46** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2037,7 +2056,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 7a19db23d69a23e6bb2cc98afdaef806822226ef |
+| Commit              | 2457ad8cfcbcad6edaf877672a870d0766bd62ab |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2048,9 +2067,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/recode                                                                 |
-| Run          | 51177389459                                                                   |
+| Run          | 51346879645                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 7a19db23d69a23e6bb2cc98afdaef806822226ef (in the history of the built commit) |
+| Event commit | 2457ad8cfcbcad6edaf877672a870d0766bd62ab (in the history of the built commit) |
 
 ## Tools
 
@@ -2075,13 +2094,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.45, the same as the documented version.
+Latest release: 0.1.46, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout 7a19db23d69a23e6bb2cc98afdaef806822226ef
+git checkout 2457ad8cfcbcad6edaf877672a870d0766bd62ab
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

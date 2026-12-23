@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-22 21:43 UTC** from commit <a href="https://github.com/i2mint/recode/commit/7a19db23d69a23e6bb2cc98afdaef806822226ef"><code>7a19db2</code></a> on branch <code>master</code>, for **recode 0.1.45** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-23 13:44 UTC** from commit <a href="https://github.com/i2mint/recode/commit/2457ad8cfcbcad6edaf877672a870d0766bd62ab"><code>2457ad8</code></a> on branch <code>master</code>, for **recode 0.1.46** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/recode/commit/7a19db23d69a23e6bb2cc98afdaef806822226ef"><code>7a19db23d69a23e6bb2cc98afdaef806822226ef</code></a> |
+| Commit | <a href="https://github.com/i2mint/recode/commit/2457ad8cfcbcad6edaf877672a870d0766bd62ab"><code>2457ad8cfcbcad6edaf877672a870d0766bd62ab</code></a> |
 | Branch | <code>master</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>i2mint/recode</code> |
-| Run | <a href="https://github.com/i2mint/recode/actions/runs/51177389459">51177389459</a> |
+| Run | <a href="https://github.com/i2mint/recode/actions/runs/51346879645">51346879645</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>7a19db23d69a23e6bb2cc98afdaef806822226ef</code> (in the history of the built commit) |
+| Event commit | <code>2457ad8cfcbcad6edaf877672a870d0766bd62ab</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/recode/0.1.45/">0.1.45</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/recode/0.1.46/">0.1.46</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout 7a19db23d69a23e6bb2cc98afdaef806822226ef
+git checkout 2457ad8cfcbcad6edaf877672a870d0766bd62ab
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

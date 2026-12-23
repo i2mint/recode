@@ -401,6 +401,25 @@ what we encode to get back the same thing:
 ...         assert decode(encoded) == wf
 ```
 
+24-bit samples take 3 bytes each:
+
+```pycon
+>>> encode, decode = mk_pcm_audio_codec('int24')
+>>> encode([1, -2])
+b'\x01\x00\x00\xfe\xff\xff'
+>>> decode(encode([1, -2]))
+[1, -2]
+```
+
+A width that is not in the table is refused by name:
+
+```pycon
+>>> mk_pcm_audio_codec('int12')
+Traceback (most recent call last):
+  ...
+ValueError: Unknown sample width: 'int12'. ...
+```
+
 ### recode.audio.num_find_num_type_for(num, target_num_sys='struct', num_sys_search_order=('n_bits', 'n_bytes', 'dtype', 'pyaudio', 'soundfile'))
 
 Find the target_num_sys equivalent of input num checking multiple unit options
