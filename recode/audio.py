@@ -141,7 +141,7 @@ class _Pcm24Encoder(_Pcm24Coding, Encoder):
 
 class _Pcm24Decoder(_Pcm24Coding, Decoder):
     def __call__(self, b: bytes) -> list:
-        b = bytes(b)
+        b = memoryview(b).tobytes()
         if len(b) % self.chk_size_bytes:
             raise struct.error(
                 f"24-bit PCM of {self.n_channels} channel(s) comes in frames of "

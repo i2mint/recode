@@ -999,3 +999,12 @@ def test_an_unknown_width_is_named(width):
 
     with pytest.raises(ValueError, match=f"Unknown sample width: {width!r}"):
         mk_pcm_audio_codec(width)
+
+
+@pytest.mark.parametrize("not_bytes", [6, [1, 0, 0], "abc"])
+def test_24_bit_refuses_what_is_not_bytes(not_bytes):
+    from recode.audio import decode_pcm_bytes
+
+    for width in (16, 24, 32):
+        with pytest.raises(TypeError):
+            decode_pcm_bytes(not_bytes, width)
