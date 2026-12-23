@@ -41,11 +41,12 @@ import re
 import struct
 import warnings
 import wave
+from dataclasses import dataclass
 from io import BytesIO
 from typing import NamedTuple, Union
 from collections.abc import Iterable
 from numbers import Number
-from recode.base import mk_codec
+from recode.base import Decoder, Encoder, mk_codec
 from wave import Wave_write, Wave_read
 
 Width = Union[str, int]
@@ -80,9 +81,90 @@ def mk_pcm_audio_codec(width: Width = 16, n_channels: int = 1):
     ...         encoded = encode(wf)
     ...         assert isinstance(encoded, bytes)
     ...         assert decode(encoded) == wf
+
+    24-bit samples take 3 bytes each:
+
+    >>> encode, decode = mk_pcm_audio_codec('int24')
+    >>> encode([1, -2])
+    b'\x01\x00\x00\xfe\xff\xff'
+    >>> decode(encode([1, -2]))
+    [1, -2]
+
+    A width that is not in the table is refused by name:
+
+    >>> mk_pcm_audio_codec('int12')
+    Traceback (most recent call last):
+      ...
+    ValueError: Unknown sample width: 'int12'. ...
     """
-    struct_char = num_find_num_type_for(width)
+    dtype = num_find_num_type_for(width, target_num_sys="dtype")
+    if dtype is None:
+        known = ", ".join(d["dtype"] for d in num_type_synonyms)
+        raise ValueError(
+            f"Unknown sample width: {width!r}. Give a number of bits or bytes, or a "
+            f"name such as one of these: {known}"
+        )
+    if dtype == "int24":
+        return _mk_pcm24_codec(n_channels)
+    struct_char = num_type_for(dtype, "dtype", "struct")
     return mk_codec(struct_char * n_channels, n_channels=n_channels)
+
+
+# The fourth byte of a 24-bit sample, by its third: the sign again.
+_SIGN_BYTE = bytes(0xFF if byte & 0x80 else 0 for byte in range(256))
+
+
+@dataclass
+class _Pcm24Coding:
+    """What the two sides of the 24-bit codec share.
+
+    `struct` has no 3-byte format, so samples go through little-endian 32-bit ones, whose
+    fourth byte only repeats the sign.
+    """
+
+    codec32: tuple
+    n_channels: int
+    chk_size_bytes: int
+    chk_format: str = None  # none in `struct`
+
+
+class _Pcm24Encoder(_Pcm24Coding, Encoder):
+    def __call__(self, frames: Waveform) -> bytes:
+        pcm = bytearray(self.codec32.encode(frames))
+        if pcm[3::4] != pcm[2::4].translate(_SIGN_BYTE):
+            raise struct.error(
+                f"24-bit samples go from {-(2**23)} to {2**23 - 1}: some do not fit"
+            )
+        del pcm[3::4]
+        return bytes(pcm)
+
+
+class _Pcm24Decoder(_Pcm24Coding, Decoder):
+    def __call__(self, b: bytes) -> list:
+        b = memoryview(b).tobytes()
+        if len(b) % self.chk_size_bytes:
+            raise struct.error(
+                f"24-bit PCM of {self.n_channels} channel(s) comes in frames of "
+                f"{self.chk_size_bytes} bytes: {len(b)} bytes are not whole frames"
+            )
+        wide = bytearray(len(b) // 3 * 4)
+        wide[0::4], wide[1::4], wide[2::4] = b[0::3], b[1::3], b[2::3]
+        wide[3::4] = b[2::3].translate(_SIGN_BYTE)
+        return self.codec32.decode(bytes(wide))
+
+
+def _mk_pcm24_codec(n_channels: int):
+    r"""The 24-bit PCM codec, which `mk_codec` cannot make.
+
+    >>> codec = _mk_pcm24_codec(2)
+    >>> codec.decode(b'\xff\xff\x7f\x00\x00\x80')
+    [(8388607, -8388608)]
+    """
+    codec32 = mk_codec("<" + "i" * n_channels, n_channels=n_channels)
+    coding = dict(codec32=codec32, n_channels=n_channels, chk_size_bytes=3 * n_channels)
+    return codec32._replace(
+        encode=_Pcm24Encoder(**coding), decode=_Pcm24Decoder(**coding)
+    )
 
 
 def encode_pcm_bytes(wf: Waveform, width: Width = 16, n_channels: int = 1):

@@ -923,3 +923,88 @@ def test_decode_wav_bytes_agrees_with_wav_chunks(declared):
     (data,) = [c for c in wav_chunks(raw) if c.chunk_id == b"data"]
     assert data.size == 1000
     assert len(decode_wav_bytes(raw)[0]) == 500
+
+
+# --- 24-bit PCM (3 bytes a sample, which `struct` has no letter for) ---
+
+_WF24 = [0, 1, -1, 2**23 - 1, -(2**23), 0x123456, -0x123456]
+
+
+def _pcm24(samples):
+    """Written out by hand, not by recode: little-endian two's complement."""
+    return b"".join((s & 0xFFFFFF).to_bytes(3, "little") for s in samples)
+
+
+def _wav24(samples, n_channels=1, sr=_SR):
+    """A 24-bit file as the standard library writes it."""
+    file = io.BytesIO()
+    with _wave.open(file, "wb") as w:
+        w.setnchannels(n_channels), w.setsampwidth(3), w.setframerate(sr)
+        w.writeframes(_pcm24(samples))
+    return file.getvalue()
+
+
+@pytest.mark.parametrize("width", [24, 3, "int24", "PCM_24", "paInt24"])
+def test_24_bit_pcm(width):
+    from recode.audio import decode_pcm_bytes, encode_pcm_bytes
+
+    assert encode_pcm_bytes(iter(_WF24), width) == _pcm24(_WF24)
+    assert decode_pcm_bytes(_pcm24(_WF24), width) == _WF24
+
+
+def test_24_bit_wav_files_are_read_and_written():
+    from recode.audio import encode_wav_bytes
+
+    assert decode_wav_bytes(_wav24(_WF24)) == (_WF24, _SR)
+    assert encode_wav_bytes(_WF24, _SR, width_bytes=3) == _wav24(_WF24)
+    frames = [(1, -1), (2**23 - 1, -(2**23)), (0, 7)]
+    stereo = _wav24([s for frame in frames for s in frame], n_channels=2)
+    assert decode_wav_bytes(stereo) == (frames, _SR)
+    assert encode_wav_bytes(frames, _SR, width_bytes=3, n_channels=2) == stereo
+    with pytest.warns(ShortWavData):  # cut in the middle of a frame
+        assert decode_wav_bytes(stereo[:-2])[0] == frames[:2]
+
+
+def test_the_24_bit_codec_is_like_the_others():
+    import pickle
+
+    from recode.audio import mk_pcm_audio_codec
+
+    codec = mk_pcm_audio_codec(24, 2)
+    for coder in codec:
+        assert (coder.n_channels, coder.chk_size_bytes) == (2, 6)
+        assert coder.chk_format is None
+    assert codec == mk_pcm_audio_codec("int24", 2) != mk_pcm_audio_codec(24)
+    frames = [(1, -1), (-(2**23), 2**23 - 1)]
+    encode, decode = pickle.loads(pickle.dumps(codec))
+    assert decode(encode(frames)) == frames
+    assert decode(memoryview(encode(frames)).cast("H")) == frames
+
+
+def test_24_bit_says_what_does_not_fit():
+    from recode.audio import decode_pcm_bytes, encode_pcm_bytes
+
+    for sample in (2**23, -(2**23) - 1):
+        with pytest.raises(struct.error, match="do not fit"):
+            encode_pcm_bytes([1, sample], 24)
+    with pytest.raises(struct.error):
+        encode_pcm_bytes([0.5], 24)
+    with pytest.raises(struct.error, match="whole frames"):
+        decode_pcm_bytes(b"1234", 24)
+
+
+@pytest.mark.parametrize("width", [5, 12, "int12"])
+def test_an_unknown_width_is_named(width):
+    from recode.audio import mk_pcm_audio_codec
+
+    with pytest.raises(ValueError, match=f"Unknown sample width: {width!r}"):
+        mk_pcm_audio_codec(width)
+
+
+@pytest.mark.parametrize("not_bytes", [6, [1, 0, 0], "abc"])
+def test_24_bit_refuses_what_is_not_bytes(not_bytes):
+    from recode.audio import decode_pcm_bytes
+
+    for width in (16, 24, 32):
+        with pytest.raises(TypeError):
+            decode_pcm_bytes(not_bytes, width)
