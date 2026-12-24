@@ -19,8 +19,11 @@ looked up by dtype, so ``np.float32`` gives ``'f'`` and ``np.uint8`` gives ``'B'
 
 from __future__ import annotations
 
+import operator
 import struct
+import sys
 from collections.abc import Iterable, Iterator, Mapping
+from numbers import Number
 from typing import Any
 
 #: The signed formats an unconstrained Python ``int`` is widened through, narrowest first.
@@ -201,17 +204,31 @@ def widen_int_format(values: Iterable[int], *, base: str = "h") -> str:
     )
 
 
+def _plain(value: Any) -> Any:
+    """The Python value of a numpy scalar (which compares by rounding), else ``value``."""
+    np = sys.modules.get("numpy")
+    return value.item() if np is not None and isinstance(value, np.generic) else value
+
+
 def _packs(fmt: str, values: list, *, exactly: bool = False) -> bool:
-    """Whether ``values`` can be packed as ``fmt`` (``exactly``: and read back equal)."""
-    run = f"{len(values)}{fmt}"
+    """Whether ``values`` can be packed as ``fmt`` (``exactly``: and read back equal).
+
+    What is not a number (a registered type of the user's) may not compare to what is read
+    back, so its format is trusted. Not ``'?'``, though, which takes any object.
+    """
+    codec = struct.Struct(fmt)
     try:
-        packed = struct.pack(run, *values)
+        for value in values:
+            packed = codec.pack(value)
+            if exactly:
+                (back,) = codec.unpack(packed)
+                value = _plain(value)
+                same = value == back or (value != value and back != back)  # nan
+                if not same and (fmt == "?" or isinstance(value, Number)):
+                    return False
     except (struct.error, OverflowError, TypeError):
         return False
-    return not exactly or all(
-        v == w or (v != v and w != w)  # nan is not equal to itself
-        for v, w in zip(values, struct.unpack(run, packed))
-    )
+    return True
 
 
 def _column_format(values: list) -> str:
@@ -230,14 +247,15 @@ def _column_format(values: list) -> str:
     """
     types = dict.fromkeys(map(type, values))
     first = struct_format_of(type(values[0]))
+    if set(types) == {int}:
+        return widen_int_format(values, base=first)
     formats = {first}
     for t in types:
         try:
             formats.add(struct_format_of(t))
         except KeyError:
-            # not a registered type, but it may convert itself (a Decimal among floats);
-            # '?' says nothing, since it takes any object
-            if first != "?" and _packs(first, values):
+            # not a registered type, but it may convert itself (a Decimal among floats)
+            if _packs(first, values, exactly=first == "?"):
                 return first
             raise
     has_ints = any(issubclass(t, int) and t is not bool for t in types)
@@ -248,12 +266,14 @@ def _column_format(values: list) -> str:
     if _packs(first, values, exactly=True):
         return first
     if _FLOAT_FORMATS.isdisjoint(formats):
-        widest = max(formats - {"?"}, key=struct.calcsize)
+        # of two formats of one size, the signed one: its letter is the lower case
+        widest = max(formats - {"?"}, key=lambda f: (struct.calcsize(f), f))
         if _packs(widest, values, exactly=True):
             return widest
         size = struct.calcsize(widest)
         base = next(f for f in INT_FORMATS if struct.calcsize(f) >= size)
-        wider = widen_int_format(values, base=base)
+        whole_numbers = [operator.index(_plain(v)) for v in values]
+        wider = widen_int_format(whole_numbers, base=base)
         if _packs(wider, values, exactly=True):
             return wider
     if _packs("d", values, exactly=True):  # also takes numpy bools among whole numbers
