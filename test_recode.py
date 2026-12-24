@@ -1008,3 +1008,34 @@ def test_24_bit_refuses_what_is_not_bytes(not_bytes):
     for width in (16, 24, 32):
         with pytest.raises(TypeError):
             decode_pcm_bytes(not_bytes, width)
+
+
+@pytest.mark.parametrize("width_bytes, n_channels", [(1, 1), (2, 1), (2, 3), (3, 2)])
+@pytest.mark.parametrize("nframes", [0, 1, 100])
+def test_a_wav_header_declares_the_frames_asked_for(width_bytes, n_channels, nframes):
+    from recode.audio import decode_wav_header_bytes, encode_wav_header_bytes
+
+    header = encode_wav_header_bytes(
+        _SR, width_bytes, n_channels=n_channels, nframes=nframes
+    )
+    assert len(header) == 44
+    n_data_bytes = nframes * n_channels * width_bytes
+    assert struct.unpack("<I", header[4:8]) == (36 + n_data_bytes,)
+    assert struct.unpack("<I", header[40:44]) == (n_data_bytes,)
+    params = decode_wav_header_bytes(header)
+    assert params["nframes"] == nframes
+    assert encode_wav_header_bytes(**params) == header
+
+
+def test_a_wav_header_and_its_samples_make_a_wav_file():
+    from recode.audio import (
+        decode_wav_bytes,
+        encode_pcm_bytes,
+        encode_wav_bytes,
+        encode_wav_header_bytes,
+    )
+
+    wf = [0, 1, -1, 2, -2]
+    wav_bytes = encode_wav_header_bytes(_SR, 2, nframes=len(wf)) + encode_pcm_bytes(wf)
+    assert wav_bytes == encode_wav_bytes(wf, _SR)
+    assert decode_wav_bytes(wav_bytes) == (wf, _SR)
