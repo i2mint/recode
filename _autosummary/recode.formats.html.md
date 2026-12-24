@@ -49,10 +49,14 @@ The `chk_format` for the frames in `head` (a non-empty list of frames).
 A frame is a scalar (one channel), a sequence or array (one channel per element), or a
 dict (one channel per value). Ints are given the narrowest format that holds every
 value seen, so `[1, 2, 100000]` is `'i'`, not a `'h'` that fails when encoding.
+Whole numbers and floats in one channel make it `'d'`, unless the first value’s
+format holds them all.
 
 ```pycon
 >>> infer_chk_format([1, 2, 3]), infer_chk_format([1, 2, 100000])
 ('h', 'i')
+>>> infer_chk_format([1, 2.5])
+'d'
 >>> infer_chk_format([[1, 2.5], [3, 4.5]]), infer_chk_format([{'a': 1, 'b': 2.5}])
 ('hd', 'hd')
 >>> infer_chk_format(['a'])

@@ -319,9 +319,13 @@ looked up by dtype, so <code class="docutils literal notranslate"><span class="p
 <dd><p>The <code class="docutils literal notranslate"><span class="pre">chk_format</span></code> for the frames in <code class="docutils literal notranslate"><span class="pre">head</span></code> (a non-empty list of frames).</p>
 <p>A frame is a scalar (one channel), a sequence or array (one channel per element), or a
 dict (one channel per value). Ints are given the narrowest format that holds every
-value seen, so <code class="docutils literal notranslate"><span class="pre">[1,</span> <span class="pre">2,</span> <span class="pre">100000]</span></code> is <code class="docutils literal notranslate"><span class="pre">'i'</span></code>, not a <code class="docutils literal notranslate"><span class="pre">'h'</span></code> that fails when encoding.</p>
+value seen, so <code class="docutils literal notranslate"><span class="pre">[1,</span> <span class="pre">2,</span> <span class="pre">100000]</span></code> is <code class="docutils literal notranslate"><span class="pre">'i'</span></code>, not a <code class="docutils literal notranslate"><span class="pre">'h'</span></code> that fails when encoding.
+Whole numbers and floats in one channel make it <code class="docutils literal notranslate"><span class="pre">'d'</span></code>, unless the first value’s
+format holds them all.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">infer_chk_format</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]),</span> <span class="n">infer_chk_format</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">100000</span><span class="p">])</span>
 <span class="go">('h', 'i')</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">infer_chk_format</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">])</span>
+<span class="go">'d'</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">infer_chk_format</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">]]),</span> <span class="n">infer_chk_format</span><span class="p">([{</span><span class="s1">'a'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">'b'</span><span class="p">:</span> <span class="mf">2.5</span><span class="p">}])</span>
 <span class="go">('hd', 'hd')</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">infer_chk_format</span><span class="p">([</span><span class="s1">'a'</span><span class="p">])</span>
@@ -477,7 +481,7 @@ registered themselves) or, when numpy is importable, a numpy dtype or anything
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=28305784"></script>
+</div><script src="../_static/documentation_options.js?v=817023e2"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

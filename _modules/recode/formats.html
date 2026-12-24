@@ -265,14 +265,21 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Number</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="c1">#: The signed formats an unconstrained Python ``int`` is widened through, narrowest first.</span>
 <span class="n">INT_FORMATS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"h"</span><span class="p">,</span> <span class="s2">"i"</span><span class="p">,</span> <span class="s2">"q"</span><span class="p">)</span>
 <span class="c1">#: Used only when a value does not fit the signed ones but is a non-negative 64-bit int.</span>
 <span class="n">BIGGEST_UNSIGNED_FORMAT</span> <span class="o">=</span> <span class="s2">"Q"</span>
+
+<span class="n">_FLOAT_FORMATS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="s2">"efd"</span><span class="p">)</span>
+<span class="n">_WHOLE_NUMBER_FORMATS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="s2">"bBhHiIlLqQ"</span><span class="p">)</span>
+<span class="n">_NUMBER_FORMATS</span> <span class="o">=</span> <span class="n">_FLOAT_FORMATS</span> <span class="o">|</span> <span class="n">_WHOLE_NUMBER_FORMATS</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"?"</span><span class="p">}</span>
 
 <span class="n">_BYTE_ORDER_PREFIXES</span> <span class="o">=</span> <span class="s2">"@=&lt;&gt;!"</span>
 
@@ -452,12 +459,84 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_plain</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The Python value of a numpy scalar (which compares by rounding), else ``value``."""</span>
+    <span class="n">np</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"numpy"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="k">if</span> <span class="n">np</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">generic</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_packs</span><span class="p">(</span><span class="n">fmt</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">exactly</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether ``values`` can be packed as ``fmt`` (``exactly``: and read back equal).</span>
+
+<span class="sd">    What is not a number (a registered type of the user's) may not compare to what is read</span>
+<span class="sd">    back, so its format is trusted. Not ``'?'``, though, which takes any object.</span>
+<span class="sd">    """</span>
+    <span class="n">codec</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">Struct</span><span class="p">(</span><span class="n">fmt</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+            <span class="n">packed</span> <span class="o">=</span> <span class="n">codec</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">exactly</span><span class="p">:</span>
+                <span class="p">(</span><span class="n">back</span><span class="p">,)</span> <span class="o">=</span> <span class="n">codec</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">packed</span><span class="p">)</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">_plain</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+                <span class="n">same</span> <span class="o">=</span> <span class="n">value</span> <span class="o">==</span> <span class="n">back</span> <span class="ow">or</span> <span class="p">(</span><span class="n">value</span> <span class="o">!=</span> <span class="n">value</span> <span class="ow">and</span> <span class="n">back</span> <span class="o">!=</span> <span class="n">back</span><span class="p">)</span>  <span class="c1"># nan</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">same</span> <span class="ow">and</span> <span class="p">(</span><span class="n">fmt</span> <span class="o">==</span> <span class="s2">"?"</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Number</span><span class="p">)):</span>
+                    <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">except</span> <span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">error</span><span class="p">,</span> <span class="ne">OverflowError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="kc">True</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_column_format</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The format of one channel from the values seen in it (range-aware for Python ints)."""</span>
-    <span class="n">fmt</span> <span class="o">=</span> <span class="n">struct_format_of</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
-    <span class="k">if</span> <span class="n">fmt</span> <span class="o">==</span> <span class="n">_registry</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">int</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">widen_int_format</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="n">fmt</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">fmt</span>
+<span class="w">    </span><span class="sd">"""The format of one channel, from every value seen in it.</span>
+
+<span class="sd">    The format of the first value's type, when it holds them all. Else whole numbers get</span>
+<span class="sd">    a wider one, and a mix with floats ``'d'``. A mix that no format holds exactly is</span>
+<span class="sd">    refused, but for a channel that starts with a ``'d'``: there, rounding is expected.</span>
+
+<span class="sd">    &gt;&gt;&gt; _column_format([1, 2.5]), _column_format([True, 2]), _column_format([True, False])</span>
+<span class="sd">    ('d', 'h', '?')</span>
+<span class="sd">    &gt;&gt;&gt; _column_format([2**53 + 1, 0.5])</span>
+<span class="sd">    Traceback (most recent call last):</span>
+<span class="sd">        ...</span>
+<span class="sd">    ValueError: no struct format holds every value of a channel that mixes int, float</span>
+<span class="sd">    """</span>
+    <span class="n">types</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">values</span><span class="p">))</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">struct_format_of</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+    <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">types</span><span class="p">)</span> <span class="o">==</span> <span class="p">{</span><span class="nb">int</span><span class="p">}:</span>
+        <span class="k">return</span> <span class="n">widen_int_format</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="n">first</span><span class="p">)</span>
+    <span class="n">formats</span> <span class="o">=</span> <span class="p">{</span><span class="n">first</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">types</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">formats</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">struct_format_of</span><span class="p">(</span><span class="n">t</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="c1"># not a registered type, but it may convert itself (a Decimal among floats)</span>
+            <span class="k">if</span> <span class="n">_packs</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">exactly</span><span class="o">=</span><span class="n">first</span> <span class="o">==</span> <span class="s2">"?"</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">first</span>
+            <span class="k">raise</span>
+    <span class="n">has_ints</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="nb">issubclass</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">bool</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">types</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">formats</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_ints</span> <span class="ow">and</span> <span class="n">first</span> <span class="ow">in</span> <span class="n">_WHOLE_NUMBER_FORMATS</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">first</span>
+    <span class="k">if</span> <span class="n">first</span> <span class="o">==</span> <span class="s2">"d"</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_NUMBER_FORMATS</span><span class="o">.</span><span class="n">issuperset</span><span class="p">(</span><span class="n">formats</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">first</span>
+    <span class="k">if</span> <span class="n">_packs</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">exactly</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">first</span>
+    <span class="k">if</span> <span class="n">_FLOAT_FORMATS</span><span class="o">.</span><span class="n">isdisjoint</span><span class="p">(</span><span class="n">formats</span><span class="p">):</span>
+        <span class="c1"># of two formats of one size, the signed one: its letter is the lower case</span>
+        <span class="n">widest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">formats</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"?"</span><span class="p">},</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">calcsize</span><span class="p">(</span><span class="n">f</span><span class="p">),</span> <span class="n">f</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">_packs</span><span class="p">(</span><span class="n">widest</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">exactly</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">widest</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">calcsize</span><span class="p">(</span><span class="n">widest</span><span class="p">)</span>
+        <span class="n">base</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">INT_FORMATS</span> <span class="k">if</span> <span class="n">struct</span><span class="o">.</span><span class="n">calcsize</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">size</span><span class="p">)</span>
+        <span class="n">whole_numbers</span> <span class="o">=</span> <span class="p">[</span><span class="n">operator</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">_plain</span><span class="p">(</span><span class="n">v</span><span class="p">))</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">]</span>
+        <span class="n">wider</span> <span class="o">=</span> <span class="n">widen_int_format</span><span class="p">(</span><span class="n">whole_numbers</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="n">base</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">_packs</span><span class="p">(</span><span class="n">wider</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">exactly</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">wider</span>
+    <span class="k">if</span> <span class="n">_packs</span><span class="p">(</span><span class="s2">"d"</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">exactly</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>  <span class="c1"># for some numpy, bools among whole numbers</span>
+        <span class="k">return</span> <span class="s2">"d"</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+        <span class="s2">"no struct format holds every value of a channel that mixes "</span>
+        <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="vm">__name__</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">types</span><span class="p">)</span>
+    <span class="p">)</span>
 
 
 <div class="viewcode-block" id="infer_chk_format">
@@ -468,9 +547,13 @@
 <span class="sd">    A frame is a scalar (one channel), a sequence or array (one channel per element), or a</span>
 <span class="sd">    dict (one channel per value). Ints are given the narrowest format that holds every</span>
 <span class="sd">    value seen, so ``[1, 2, 100000]`` is ``'i'``, not a ``'h'`` that fails when encoding.</span>
+<span class="sd">    Whole numbers and floats in one channel make it ``'d'``, unless the first value's</span>
+<span class="sd">    format holds them all.</span>
 
 <span class="sd">    &gt;&gt;&gt; infer_chk_format([1, 2, 3]), infer_chk_format([1, 2, 100000])</span>
 <span class="sd">    ('h', 'i')</span>
+<span class="sd">    &gt;&gt;&gt; infer_chk_format([1, 2.5])</span>
+<span class="sd">    'd'</span>
 <span class="sd">    &gt;&gt;&gt; infer_chk_format([[1, 2.5], [3, 4.5]]), infer_chk_format([{'a': 1, 'b': 2.5}])</span>
 <span class="sd">    ('hd', 'hd')</span>
 <span class="sd">    &gt;&gt;&gt; infer_chk_format(['a'])</span>
@@ -522,7 +605,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=28305784"></script>
+</div><script src="../../_static/documentation_options.js?v=817023e2"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

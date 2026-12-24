@@ -439,8 +439,11 @@ StructCodecSpecs(chk_format='dd', n_channels=2, chk_size_bytes=16)
 The format is read from the values seen: all of them when `frames` has a length (a
 list, an array), else the first `peek` frames. Python ints get the narrowest of
 `'h'`, `'i'`, `'q'` that holds them, and numpy scalars and arrays their own
-dtype’s format (`float32` is `'f'`). Types are looked up in an open registry:
-see `recode.register_struct_format()`.
+dtype’s format (`float32` is `'f'`). Whole numbers mixed with floats in one channel
+make it `'d'`, unless the first value’s format holds them all. Whole numbers that
+come after the `peek` may then be rounded.
+Types are looked up in an open registry: see
+`recode.register_struct_format()`.
 
 ```pycon
 >>> specs_from_frames([1, 2, 100000])[1].chk_format

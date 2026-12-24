@@ -768,8 +768,11 @@
 <span class="sd">    The format is read from the values seen: all of them when ``frames`` has a length (a</span>
 <span class="sd">    list, an array), else the first ``peek`` frames. Python ints get the narrowest of</span>
 <span class="sd">    ``'h'``, ``'i'``, ``'q'`` that holds them, and numpy scalars and arrays their own</span>
-<span class="sd">    dtype's format (``float32`` is ``'f'``). Types are looked up in an open registry:</span>
-<span class="sd">    see :func:`recode.register_struct_format`.</span>
+<span class="sd">    dtype's format (``float32`` is ``'f'``). Whole numbers mixed with floats in one channel</span>
+<span class="sd">    make it ``'d'``, unless the first value's format holds them all. Whole numbers that</span>
+<span class="sd">    come after the ``peek`` may then be rounded.</span>
+<span class="sd">    Types are looked up in an open registry: see</span>
+<span class="sd">    :func:`recode.register_struct_format`.</span>
 
 <span class="sd">    &gt;&gt;&gt; specs_from_frames([1, 2, 100000])[1].chk_format</span>
 <span class="sd">    'i'</span>
@@ -807,7 +810,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=28305784"></script>
+</div><script src="../../_static/documentation_options.js?v=817023e2"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

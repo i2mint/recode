@@ -1,4 +1,4 @@
-> built 2026-12-24 03:28 UTC from cae8de9 (master) · recode 0.1.48. Details: build_info.json
+> built 2026-12-24 03:37 UTC from 5bb66e3 (master) · recode 0.1.49. Details: build_info.json
 
 # index.html.md
 
@@ -1731,8 +1731,11 @@ StructCodecSpecs(chk_format='dd', n_channels=2, chk_size_bytes=16)
 The format is read from the values seen: all of them when `frames` has a length (a
 list, an array), else the first `peek` frames. Python ints get the narrowest of
 `'h'`, `'i'`, `'q'` that holds them, and numpy scalars and arrays their own
-dtype’s format (`float32` is `'f'`). Types are looked up in an open registry:
-see `recode.register_struct_format()`.
+dtype’s format (`float32` is `'f'`). Whole numbers mixed with floats in one channel
+make it `'d'`, unless the first value’s format holds them all. Whole numbers that
+come after the `peek` may then be rounded.
+Types are looked up in an open registry: see
+`recode.register_struct_format()`.
 
 ```pycon
 >>> specs_from_frames([1, 2, 100000])[1].chk_format
@@ -1793,10 +1796,14 @@ The `chk_format` for the frames in `head` (a non-empty list of frames).
 A frame is a scalar (one channel), a sequence or array (one channel per element), or a
 dict (one channel per value). Ints are given the narrowest format that holds every
 value seen, so `[1, 2, 100000]` is `'i'`, not a `'h'` that fails when encoding.
+Whole numbers and floats in one channel make it `'d'`, unless the first value’s
+format holds them all.
 
 ```pycon
 >>> infer_chk_format([1, 2, 3]), infer_chk_format([1, 2, 100000])
 ('h', 'i')
+>>> infer_chk_format([1, 2.5])
+'d'
 >>> infer_chk_format([[1, 2.5], [3, 4.5]]), infer_chk_format([{'a': 1, 'b': 2.5}])
 ('hd', 'hd')
 >>> infer_chk_format(['a'])
@@ -2057,7 +2064,7 @@ Looks the type up in the registry of [`recode.formats`](_autosummary/recode.form
 
 # About this build
 
-This documentation was built on **2026-12-24 03:28 UTC** from commit cae8de9 on branch master, for **recode 0.1.48** (from pyproject.toml).
+This documentation was built on **2026-12-24 03:37 UTC** from commit 5bb66e3 on branch master, for **recode 0.1.49** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2066,7 +2073,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | cae8de9a2cf0eb82812fb6d0f52e7b0550530baf |
+| Commit              | 5bb66e309d48e44a3a4182cb2853317c4401519e |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2077,9 +2084,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/recode                                                                 |
-| Run          | 51500528927                                                                   |
+| Run          | 51501842416                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | cae8de9a2cf0eb82812fb6d0f52e7b0550530baf (in the history of the built commit) |
+| Event commit | 5bb66e309d48e44a3a4182cb2853317c4401519e (in the history of the built commit) |
 
 ## Tools
 
@@ -2104,13 +2111,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.48, the same as the documented version.
+Latest release: 0.1.49, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout cae8de9a2cf0eb82812fb6d0f52e7b0550530baf
+git checkout 5bb66e309d48e44a3a4182cb2853317c4401519e
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T03:28:40Z",
+  "built_at": "2026-12-24T03:37:25Z",
   "package": {
     "name": "recode",
-    "version": "0.1.48",
+    "version": "0.1.49",
     "display_name": "recode",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "cae8de9a2cf0eb82812fb6d0f52e7b0550530baf",
-    "short_commit": "cae8de9",
+    "commit": "5bb66e309d48e44a3a4182cb2853317c4401519e",
+    "short_commit": "5bb66e3",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/recode",
-    "commit_url": "https://github.com/i2mint/recode/commit/cae8de9a2cf0eb82812fb6d0f52e7b0550530baf",
+    "commit_url": "https://github.com/i2mint/recode/commit/5bb66e309d48e44a3a4182cb2853317c4401519e",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/recode",
-    "sha": "cae8de9a2cf0eb82812fb6d0f52e7b0550530baf",
+    "sha": "5bb66e309d48e44a3a4182cb2853317c4401519e",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51500528927",
-    "run_url": "https://github.com/i2mint/recode/actions/runs/51500528927",
+    "run_id": "51501842416",
+    "run_url": "https://github.com/i2mint/recode/actions/runs/51501842416",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.48",
+    "latest": "0.1.49",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/recode && cd recode\ngit checkout cae8de9a2cf0eb82812fb6d0f52e7b0550530baf\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/recode && cd recode\ngit checkout 5bb66e309d48e44a3a4182cb2853317c4401519e\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

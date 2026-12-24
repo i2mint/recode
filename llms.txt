@@ -12,7 +12,7 @@
 - [recode.formats](_autosummary/recode.formats.html.md): An open registry of the struct format characters recode infers for Python types.
 - [recode.header](_autosummary/recode.header.html.md): A self-describing header for the generic codec path (i2mint/recode#1).
 - [recode.util](_autosummary/recode.util.html.md): Utils for use throughout the package
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 03:28 UTC from commit cae8de9 on branch master, for recod...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 03:37 UTC from commit 5bb66e3 on branch master, for recod...
 
 ## Optional
 
