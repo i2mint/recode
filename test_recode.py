@@ -1053,6 +1053,8 @@ def test_a_column_of_mixed_numbers_gets_a_format_that_holds_them_all(
         (("uint8", "uint16"), (1, 40000), "H"),
         (("int8", "uint16", "int16"), (1, 200, 300), "h"),
         (("float32", "float"), (1.0, 1e300), "d"),
+        (("float16", "int"), (1.0, 2**300), "d"),
+        (("int8", "uint16", "int16"), (-1, 200, 300), "h"),
         (("bool_", "int"), (True, 1), "?"),
         (("bool_", "int"), (True, 2), "d"),
         (("int8", "int"), (1, 1000), "h"),
@@ -1120,6 +1122,20 @@ def test_a_numpy_whole_number_is_not_rounded_either(name, other):
     other = getattr(np, other)(0.5) if isinstance(other, str) else other
     with pytest.raises(ValueError, match="no struct format holds"):
         specs_from_frames([getattr(np, name)(2**53 + 1), other])
+
+
+@pytest.mark.parametrize("registered, chk_format", [("B", "h"), ("q", "q"), ("d", "h")])
+def test_plain_ints_are_widened_from_the_format_registered_for_int(
+    monkeypatch, registered, chk_format
+):
+    from recode import formats
+
+    monkeypatch.setattr(formats, "_registry", {**formats._registry, int: registered})
+    assert _through_inferred_specs([1, 2]) == (chk_format, [1, 2])
+
+
+def test_what_converts_itself_to_a_float_may_be_rounded_as_floats_are():
+    assert _through_inferred_specs([0.5, Decimal("0.1")]) == ("d", [0.5, 0.1])
 
 
 def test_a_gap_among_whole_numbers():

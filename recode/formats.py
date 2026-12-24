@@ -290,7 +290,8 @@ def infer_chk_format(head: list) -> str:
     A frame is a scalar (one channel), a sequence or array (one channel per element), or a
     dict (one channel per value). Ints are given the narrowest format that holds every
     value seen, so ``[1, 2, 100000]`` is ``'i'``, not a ``'h'`` that fails when encoding.
-    Whole numbers and floats in one channel make it ``'d'``.
+    Whole numbers and floats in one channel make it ``'d'``, unless the first value's
+    format holds them all.
 
     >>> infer_chk_format([1, 2, 3]), infer_chk_format([1, 2, 100000])
     ('h', 'i')

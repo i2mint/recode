@@ -494,7 +494,8 @@ def specs_from_frames(frames: Frames, *, peek: int = 1000):
     list, an array), else the first ``peek`` frames. Python ints get the narrowest of
     ``'h'``, ``'i'``, ``'q'`` that holds them, and numpy scalars and arrays their own
     dtype's format (``float32`` is ``'f'``). Whole numbers mixed with floats in one channel
-    make it ``'d'``, which rounds whole numbers over 2**53 that come after the ``peek``.
+    make it ``'d'``, unless the first value's format holds them all. Whole numbers that
+    come after the ``peek`` may then be rounded.
     Types are looked up in an open registry: see
     :func:`recode.register_struct_format`.
 
