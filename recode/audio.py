@@ -626,34 +626,6 @@ def header_size_of_wav_bytes(wav_bytes: bytes, meta: dict = None) -> int:
     return offset
 
 
-# # TODO: Repair. See https://github.com/otosense/recode/issues/3
-# def encode_wav_bytes(wf: Waveform, sr: int, width_bytes: int = 2, n_channels: int = 1):
-#     r"""Encode waveform (e.g. list of numbers) into PCM bytes.
-
-#     :param wf: Waveform to encode
-#     :param width: The width of a sample (in bits, bytes, numpy dtype, pyaudio ...)
-#         (will try to figure it out by itself)
-#     :param n_channels: Number of channels
-#     :return: The pcm-bytes-encoded waveform
-
-
-#     wav_bytes = encode_wav_bytes([0, 1, -1, 2, -2], sr=42)
-#     header_bytes, data_bytes = wav_bytes[:44], wav_bytes[44:]
-#     assert data_bytes == b'\x00\x00\x01\x00\xff\xff\x02\x00\xfe\xff'
-#     decoded_wf, decoded_sr = decode_wav_bytes(wav_bytes)
-#     assert decoded_wf == [0, 1, -1, 2, -2]
-#     assert decoded_sr == 42
-
-#     """
-#     wf = list(wf)
-#     nframes = len(wf)
-#     wav_header_bytes = encode_wav_header_bytes(
-#         sr, width_bytes=width_bytes, n_channels=n_channels, nframes=nframes
-#     )
-#     encode, _ = mk_pcm_audio_codec(width_bytes, n_channels)
-#     return wav_header_bytes + encode(wf)
-
-
 def encode_wav_bytes(
     wf: Waveform,
     sr: int,
@@ -740,72 +712,6 @@ def encode_wav_header_bytes(
 ) -> bytes:
     r"""Make a WAV header from given parameters.
 
-    NOTE: This function creates a header template. The `nframes` field in the
-    resulting bytes might not be accurate if actual audio data is written
-    separately. Use `encode_wav_bytes` for writing complete WAV files.
-
-    :param sr: The sample rate (i.e. "frame rate" i.e. "chk_rate")
-    :param width_bytes: The "sample width" in bytes
-    :param n_channels: Number of channels (default is 1)
-    :param nframes: Optional number of frames (default is 0).
-        NOTE: If a wav file is to be read correctly, the num of frames (i.e.
-        samples/chks) should be exactly the number you'll actually be writing in the
-        wave file. This function creates a header *template* and might not reflect
-        the final nframes if data is appended later.
-    :param comptype: No supported by python's wave module (yet).
-
-    >>> header_bytes = encode_wav_header_bytes(44100, 2, n_channels=3)
-    >>> len(header_bytes)
-    44
-    >>> header_bytes[:31]
-    b'RIFF$\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x03\x00D\xac\x00\x00\x98\t\x04'
-
-    You can decode those params (including those you didn't specify, but were
-    defaulted) with the `decode_wav_header_bytes` inverse function.
-
-    >>> # Assuming this is saved as a module where decode_wav_header_bytes is accessible
-    >>> header_bytes_with_nframes = encode_wav_header_bytes(44100, 2, n_channels=3, nframes=100)
-    >>> params = decode_wav_header_bytes(header_bytes_with_nframes)
-    >>> params  # doctest: +NORMALIZE_WHITESPACE
-    {'sr': 44100,
-     'width_bytes': 2,
-     'n_channels': 3,
-     'nframes': 100,
-     'comptype': None}
-
-    Note: encoding the decoded params might not produce the identical header
-    bytes if the wave module's internal header generation varies slightly,
-    or if the original header contained extra chunks not handled here.
-    The important part is that the *parameters* are decoded correctly.
-
-    """
-    bio = BytesIO()
-    with Wave_write(bio) as obj:
-        obj.setnchannels(n_channels)
-        obj.setsampwidth(width_bytes)
-        obj.setframerate(sr)
-        obj.setnframes(nframes)
-        if comptype:
-            obj.setcomptype(comptype)
-
-        # This writes the header with the specified nframes count
-        obj.writeframesraw(b"")
-
-    bio.seek(0)
-    return bio.read()
-    return bio.read()
-
-
-def encode_wav_header_bytes(
-    sr: int,
-    width_bytes: int,
-    *,
-    n_channels: int = 1,
-    nframes: int = 0,
-    comptype=None,
-) -> bytes:
-    r"""Make a WAV header from given parameters.
-
     :param sr: The sample rate (i.e. "frame rate" i.e. "chk_rate")
     :param width_bytes: The "sample width" in bytes
     :param n_channels: Number of channels (default is 1)
@@ -834,25 +740,24 @@ def encode_wav_header_bytes(
      'comptype': None}
     >>> assert encode_wav_header_bytes(**params) == header_bytes
 
+    Give `nframes` when you know how many frames will follow the header:
+
+    >>> header_bytes = encode_wav_header_bytes(44100, 2, nframes=100)
+    >>> decode_wav_header_bytes(header_bytes)['nframes']
+    100
+
     """
     bio = BytesIO()
     with Wave_write(bio) as obj:
         obj.setnchannels(n_channels)
         obj.setsampwidth(width_bytes)
         obj.setframerate(sr)
-        # print(nframes)
-        # print(f"{obj.getnframes()=}")
-        if nframes:
-            obj.setnframes(nframes)
-            # print(f"{obj.getnframes()=}")
+        obj.setnframes(nframes)
         if comptype:
             obj.setcomptype(comptype)
-
         obj.writeframesraw(b"")
-        # print(f"{obj.getnframes()=}")
-        bio.seek(0)
-
-    return bio.read()
+        # Read before the close, which rewrites the counts from the samples written: none.
+        return bio.getvalue()
 
 
 def _extensible_wav_header_params(wav_bytes: bytes):
