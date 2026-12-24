@@ -301,13 +301,14 @@ def frame_to_meta(frame):
     The names are joined with dots, so a name with a dot of its own is refused.
     """
     cols = list(frame[0].keys())
+    names = ".".join(cols).encode()
     for col in cols:
         if "." in col:
             raise ValueError(
                 f"the column name {col!r} has a dot, which separates the names in this "
-                "header: rename it, or use mk_codec(..., self_describing=True, names=...)"
+                "header: rename it, or use mk_codec(..., self_describing=True, names=...) "
+                "and encode each row as a tuple of its values"
             )
-    names = ".".join(cols).encode()
     return pack("h", len(names)) + names
 
 
