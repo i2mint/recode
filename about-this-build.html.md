@@ -1,15 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-23 13:44 UTC** from commit 2457ad8 on branch master, for **recode 0.1.46** (from pyproject.toml).
+This documentation was built on **2026-12-24 03:21 UTC** from commit c6987d0 on branch master, for **recode 0.1.47** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.47) is behind the latest release on PyPI (0.1.48): `pip install recode` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2457ad8cfcbcad6edaf877672a870d0766bd62ab |
+| Commit              | c6987d00bc77870308a93337b6d82f345b741f58 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +22,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/recode                                                                 |
-| Run          | 51346879645                                                                   |
+| Run          | 51499486028                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 2457ad8cfcbcad6edaf877672a870d0766bd62ab (in the history of the built commit) |
+| Event commit | c6987d00bc77870308a93337b6d82f345b741f58 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +49,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.46, the same as the documented version.
+Latest release: 0.1.48, newer than the documented version (0.1.47).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout 2457ad8cfcbcad6edaf877672a870d0766bd62ab
-pip install "epythet==0.2.26"
+git checkout c6987d00bc77870308a93337b6d82f345b741f58
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

@@ -558,7 +558,7 @@ contains integers and the second contains floats, then <code class="docutils lit
 </div>
 </section>
 <section id="decode-and-compare-to-wf-mix">
-<span id="decode-and-compare-to-wf_mix"></span><h3>Decode and compare to wf_mix<a class="headerlink" href="#decode-and-compare-to-wf-mix" title="Link to this heading">¶</a></h3>
+<h3>Decode and compare to wf_mix<a class="headerlink" href="#decode-and-compare-to-wf-mix" title="Link to this heading">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">decoded_wf_mix</span> <span class="o">=</span> <span class="n">decoder</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">decoded_wf_mix</span><span class="p">[:</span><span class="mi">300</span><span class="p">]);</span>
 </pre></div>
@@ -578,7 +578,7 @@ contains integers and the second contains floats, then <code class="docutils lit
 </pre></div>
 </div>
 <section id="create-import-your-dataframe">
-<span id="createimport-your-dataframe"></span><h3>Create/import your dataframe<a class="headerlink" href="#create-import-your-dataframe" title="Link to this heading">¶</a></h3>
+<h3>Create/import your dataframe<a class="headerlink" href="#create-import-your-dataframe" title="Link to this heading">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">data</span> <span class="o">=</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">],[</span><span class="mi">4</span><span class="p">,</span><span class="mi">5</span><span class="p">,</span><span class="mi">6</span><span class="p">]],</span> <span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'foo'</span><span class="p">,</span> <span class="s1">'bar'</span><span class="p">,</span> <span class="s1">'set'</span><span class="p">])</span>
 <span class="n">df</span>
 </pre></div>
@@ -769,7 +769,7 @@ contains integers and the second contains floats, then <code class="docutils lit
 </div>
 </section>
 <section id="dataframe-as-list-of-dicts-using-metaencoder-metadecoder">
-<span id="dataframe-as-list-of-dicts-using-metaencodermetadecoder"></span><h2>DataFrame (as list of dicts) using MetaEncoder/MetaDecoder<a class="headerlink" href="#dataframe-as-list-of-dicts-using-metaencoder-metadecoder" title="Link to this heading">¶</a></h2>
+<h2>DataFrame (as list of dicts) using MetaEncoder/MetaDecoder<a class="headerlink" href="#dataframe-as-list-of-dicts-using-metaencoder-metadecoder" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">recode</span><span class="w"> </span><span class="kn">import</span> <span class="n">StructCodecSpecs</span><span class="p">,</span> <span class="n">MetaEncoder</span><span class="p">,</span> <span class="n">MetaDecoder</span><span class="p">,</span> <span class="n">frame_to_meta</span><span class="p">,</span> <span class="n">meta_to_frame</span>
 <span class="n">data</span> <span class="o">=</span> <span class="p">[{</span><span class="s1">'foo'</span><span class="p">:</span> <span class="mf">1.1</span><span class="p">,</span> <span class="s1">'bar'</span><span class="p">:</span> <span class="mf">2.2</span><span class="p">},</span> <span class="p">{</span><span class="s1">'foo'</span><span class="p">:</span> <span class="mf">513.23</span><span class="p">,</span> <span class="s1">'bar'</span><span class="p">:</span> <span class="mf">456.1</span><span class="p">},</span> <span class="p">{</span><span class="s1">'foo'</span><span class="p">:</span> <span class="mf">32.0</span><span class="p">,</span> <span class="s1">'bar'</span><span class="p">:</span> <span class="mf">6.7</span><span class="p">}]</span>
 <span class="n">specs</span> <span class="o">=</span> <span class="n">StructCodecSpecs</span><span class="p">(</span><span class="n">chk_format</span><span class="o">=</span><span class="s1">'dd'</span><span class="p">,</span> <span class="n">n_channels</span> <span class="o">=</span> <span class="mi">2</span><span class="p">)</span>
@@ -922,7 +922,7 @@ the same functionality for audio files (aside from the header in <code class="do
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 13:44 UTC from <a href="https://github.com/i2mint/recode/commit/2457ad8cfcbcad6edaf877672a870d0766bd62ab">2457ad8</a> (master) · recode 0.1.46 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 03:21 UTC from <a href="https://github.com/i2mint/recode/commit/c6987d00bc77870308a93337b6d82f345b741f58">c6987d0</a> (master) · recode 0.1.47 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -958,7 +958,7 @@ the same functionality for audio files (aside from the header in <code class="do
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=2307d2a5"></script>
+</div><script src="_static/documentation_options.js?v=8a47a6c3"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

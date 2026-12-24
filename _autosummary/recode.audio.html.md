@@ -314,6 +314,14 @@ defaulted) with the `decode_wav_header_bytes` inverse function.
 >>> assert encode_wav_header_bytes(**params) == header_bytes
 ```
 
+Give `nframes` when you know how many frames will follow the header:
+
+```pycon
+>>> header_bytes = encode_wav_header_bytes(44100, 2, nframes=100)
+>>> decode_wav_header_bytes(header_bytes)['nframes']
+100
+```
+
 ### recode.audio.extract_wav_header_from_file(filepath, `*`, read_size=65536)
 
 Extract the header of a WAV file – everything before the audio – from its path.

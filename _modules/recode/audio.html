@@ -896,34 +896,6 @@
 
 
 
-<span class="c1"># # TODO: Repair. See https://github.com/otosense/recode/issues/3</span>
-<span class="c1"># def encode_wav_bytes(wf: Waveform, sr: int, width_bytes: int = 2, n_channels: int = 1):</span>
-<span class="c1">#     r"""Encode waveform (e.g. list of numbers) into PCM bytes.</span>
-
-<span class="c1">#     :param wf: Waveform to encode</span>
-<span class="c1">#     :param width: The width of a sample (in bits, bytes, numpy dtype, pyaudio ...)</span>
-<span class="c1">#         (will try to figure it out by itself)</span>
-<span class="c1">#     :param n_channels: Number of channels</span>
-<span class="c1">#     :return: The pcm-bytes-encoded waveform</span>
-
-
-<span class="c1">#     wav_bytes = encode_wav_bytes([0, 1, -1, 2, -2], sr=42)</span>
-<span class="c1">#     header_bytes, data_bytes = wav_bytes[:44], wav_bytes[44:]</span>
-<span class="c1">#     assert data_bytes == b'\x00\x00\x01\x00\xff\xff\x02\x00\xfe\xff'</span>
-<span class="c1">#     decoded_wf, decoded_sr = decode_wav_bytes(wav_bytes)</span>
-<span class="c1">#     assert decoded_wf == [0, 1, -1, 2, -2]</span>
-<span class="c1">#     assert decoded_sr == 42</span>
-
-<span class="c1">#     """</span>
-<span class="c1">#     wf = list(wf)</span>
-<span class="c1">#     nframes = len(wf)</span>
-<span class="c1">#     wav_header_bytes = encode_wav_header_bytes(</span>
-<span class="c1">#         sr, width_bytes=width_bytes, n_channels=n_channels, nframes=nframes</span>
-<span class="c1">#     )</span>
-<span class="c1">#     encode, _ = mk_pcm_audio_codec(width_bytes, n_channels)</span>
-<span class="c1">#     return wav_header_bytes + encode(wf)</span>
-
-
 <div class="viewcode-block" id="encode_wav_bytes">
 <a class="viewcode-back" href="../../_autosummary/recode.audio.html#recode.audio.encode_wav_bytes">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">encode_wav_bytes</span><span class="p">(</span>
@@ -1003,72 +975,6 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">encode_wav_header_bytes</span><span class="p">(</span>
-    <span class="n">sr</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="n">width_bytes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="o">*</span><span class="p">,</span>
-    <span class="n">n_channels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
-    <span class="n">nframes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-    <span class="n">comptype</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">    </span><span class="sa">r</span><span class="sd">"""Make a WAV header from given parameters.</span>
-
-<span class="sd">    NOTE: This function creates a header template. The `nframes` field in the</span>
-<span class="sd">    resulting bytes might not be accurate if actual audio data is written</span>
-<span class="sd">    separately. Use `encode_wav_bytes` for writing complete WAV files.</span>
-
-<span class="sd">    :param sr: The sample rate (i.e. "frame rate" i.e. "chk_rate")</span>
-<span class="sd">    :param width_bytes: The "sample width" in bytes</span>
-<span class="sd">    :param n_channels: Number of channels (default is 1)</span>
-<span class="sd">    :param nframes: Optional number of frames (default is 0).</span>
-<span class="sd">        NOTE: If a wav file is to be read correctly, the num of frames (i.e.</span>
-<span class="sd">        samples/chks) should be exactly the number you'll actually be writing in the</span>
-<span class="sd">        wave file. This function creates a header *template* and might not reflect</span>
-<span class="sd">        the final nframes if data is appended later.</span>
-<span class="sd">    :param comptype: No supported by python's wave module (yet).</span>
-
-<span class="sd">    &gt;&gt;&gt; header_bytes = encode_wav_header_bytes(44100, 2, n_channels=3)</span>
-<span class="sd">    &gt;&gt;&gt; len(header_bytes)</span>
-<span class="sd">    44</span>
-<span class="sd">    &gt;&gt;&gt; header_bytes[:31]</span>
-<span class="sd">    b'RIFF$\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x03\x00D\xac\x00\x00\x98\t\x04'</span>
-
-<span class="sd">    You can decode those params (including those you didn't specify, but were</span>
-<span class="sd">    defaulted) with the `decode_wav_header_bytes` inverse function.</span>
-
-<span class="sd">    &gt;&gt;&gt; # Assuming this is saved as a module where decode_wav_header_bytes is accessible</span>
-<span class="sd">    &gt;&gt;&gt; header_bytes_with_nframes = encode_wav_header_bytes(44100, 2, n_channels=3, nframes=100)</span>
-<span class="sd">    &gt;&gt;&gt; params = decode_wav_header_bytes(header_bytes_with_nframes)</span>
-<span class="sd">    &gt;&gt;&gt; params  # doctest: +NORMALIZE_WHITESPACE</span>
-<span class="sd">    {'sr': 44100,</span>
-<span class="sd">     'width_bytes': 2,</span>
-<span class="sd">     'n_channels': 3,</span>
-<span class="sd">     'nframes': 100,</span>
-<span class="sd">     'comptype': None}</span>
-
-<span class="sd">    Note: encoding the decoded params might not produce the identical header</span>
-<span class="sd">    bytes if the wave module's internal header generation varies slightly,</span>
-<span class="sd">    or if the original header contained extra chunks not handled here.</span>
-<span class="sd">    The important part is that the *parameters* are decoded correctly.</span>
-
-<span class="sd">    """</span>
-    <span class="n">bio</span> <span class="o">=</span> <span class="n">BytesIO</span><span class="p">()</span>
-    <span class="k">with</span> <span class="n">Wave_write</span><span class="p">(</span><span class="n">bio</span><span class="p">)</span> <span class="k">as</span> <span class="n">obj</span><span class="p">:</span>
-        <span class="n">obj</span><span class="o">.</span><span class="n">setnchannels</span><span class="p">(</span><span class="n">n_channels</span><span class="p">)</span>
-        <span class="n">obj</span><span class="o">.</span><span class="n">setsampwidth</span><span class="p">(</span><span class="n">width_bytes</span><span class="p">)</span>
-        <span class="n">obj</span><span class="o">.</span><span class="n">setframerate</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
-        <span class="n">obj</span><span class="o">.</span><span class="n">setnframes</span><span class="p">(</span><span class="n">nframes</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">comptype</span><span class="p">:</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">setcomptype</span><span class="p">(</span><span class="n">comptype</span><span class="p">)</span>
-
-        <span class="c1"># This writes the header with the specified nframes count</span>
-        <span class="n">obj</span><span class="o">.</span><span class="n">writeframesraw</span><span class="p">(</span><span class="sa">b</span><span class="s2">""</span><span class="p">)</span>
-
-    <span class="n">bio</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">bio</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-    <span class="k">return</span> <span class="n">bio</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-
-
 <div class="viewcode-block" id="encode_wav_header_bytes">
 <a class="viewcode-back" href="../../_autosummary/recode.audio.html#recode.audio.encode_wav_header_bytes">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">encode_wav_header_bytes</span><span class="p">(</span>
@@ -1109,25 +1015,24 @@
 <span class="sd">     'comptype': None}</span>
 <span class="sd">    &gt;&gt;&gt; assert encode_wav_header_bytes(**params) == header_bytes</span>
 
+<span class="sd">    Give `nframes` when you know how many frames will follow the header:</span>
+
+<span class="sd">    &gt;&gt;&gt; header_bytes = encode_wav_header_bytes(44100, 2, nframes=100)</span>
+<span class="sd">    &gt;&gt;&gt; decode_wav_header_bytes(header_bytes)['nframes']</span>
+<span class="sd">    100</span>
+
 <span class="sd">    """</span>
     <span class="n">bio</span> <span class="o">=</span> <span class="n">BytesIO</span><span class="p">()</span>
     <span class="k">with</span> <span class="n">Wave_write</span><span class="p">(</span><span class="n">bio</span><span class="p">)</span> <span class="k">as</span> <span class="n">obj</span><span class="p">:</span>
         <span class="n">obj</span><span class="o">.</span><span class="n">setnchannels</span><span class="p">(</span><span class="n">n_channels</span><span class="p">)</span>
         <span class="n">obj</span><span class="o">.</span><span class="n">setsampwidth</span><span class="p">(</span><span class="n">width_bytes</span><span class="p">)</span>
         <span class="n">obj</span><span class="o">.</span><span class="n">setframerate</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
-        <span class="c1"># print(nframes)</span>
-        <span class="c1"># print(f"{obj.getnframes()=}")</span>
-        <span class="k">if</span> <span class="n">nframes</span><span class="p">:</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">setnframes</span><span class="p">(</span><span class="n">nframes</span><span class="p">)</span>
-            <span class="c1"># print(f"{obj.getnframes()=}")</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">setnframes</span><span class="p">(</span><span class="n">nframes</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">comptype</span><span class="p">:</span>
             <span class="n">obj</span><span class="o">.</span><span class="n">setcomptype</span><span class="p">(</span><span class="n">comptype</span><span class="p">)</span>
-
         <span class="n">obj</span><span class="o">.</span><span class="n">writeframesraw</span><span class="p">(</span><span class="sa">b</span><span class="s2">""</span><span class="p">)</span>
-        <span class="c1"># print(f"{obj.getnframes()=}")</span>
-        <span class="n">bio</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">bio</span><span class="o">.</span><span class="n">read</span><span class="p">()</span></div>
+        <span class="c1"># Read before the close, which rewrites the counts from the samples written: none.</span>
+        <span class="k">return</span> <span class="n">bio</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span></div>
 
 
 
@@ -1408,7 +1313,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2307d2a5"></script>
+</div><script src="../../_static/documentation_options.js?v=8a47a6c3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
