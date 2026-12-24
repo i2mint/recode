@@ -28,6 +28,10 @@ INT_FORMATS = ("h", "i", "q")
 #: Used only when a value does not fit the signed ones but is a non-negative 64-bit int.
 BIGGEST_UNSIGNED_FORMAT = "Q"
 
+_FLOAT_FORMATS = frozenset("efd")
+_WHOLE_NUMBER_FORMATS = frozenset("bBhHiIlLqQ")
+_NUMBER_FORMATS = _FLOAT_FORMATS | _WHOLE_NUMBER_FORMATS | {"?"}
+
 _BYTE_ORDER_PREFIXES = "@=<>!"
 
 # type -> format character (types, never dtypes: numpy goes through ``_numpy_formats``)
@@ -197,12 +201,36 @@ def widen_int_format(values: Iterable[int], *, base: str = "h") -> str:
     )
 
 
+def _holds(fmt: str, values: list) -> bool:
+    """Whether every one of ``values`` can be packed as ``fmt``."""
+    try:
+        struct.pack(f"{len(values)}{fmt}", *values)
+    except struct.error:
+        return False
+    return True
+
+
 def _column_format(values: list) -> str:
-    """The format of one channel from the values seen in it (range-aware for Python ints)."""
-    fmt = struct_format_of(type(values[0]))
-    if fmt == _registry[int] and all(type(v) is int for v in values):
-        return widen_int_format(values, base=fmt)
-    return fmt
+    """The format of one channel, from every value seen in it.
+
+    Values of one kind keep the format of their type, Python ints the narrowest that holds
+    them all. Numbers of several kinds get a format that holds them all: ``'d'`` when there
+    is a float among them, else one for whole numbers, no narrower than any of theirs.
+
+    >>> _column_format([1, 2.5]), _column_format([True, 2]), _column_format([True, False])
+    ('d', 'h', '?')
+    """
+    types = dict.fromkeys(map(type, values))
+    formats = list(dict.fromkeys(map(struct_format_of, types)))
+    first = formats[0]
+    if len(formats) == 1 and not (int in types and first in _WHOLE_NUMBER_FORMATS):
+        return first
+    if not _NUMBER_FORMATS.issuperset(formats):
+        return first  # a registered format that is not a number's: nothing to widen
+    if not _FLOAT_FORMATS.isdisjoint(formats):
+        return "d"
+    widest = max((f for f in formats if f != "?"), key=struct.calcsize)
+    return widest if _holds(widest, values) else widen_int_format(values, base=widest)
 
 
 def infer_chk_format(head: list) -> str:
@@ -211,9 +239,12 @@ def infer_chk_format(head: list) -> str:
     A frame is a scalar (one channel), a sequence or array (one channel per element), or a
     dict (one channel per value). Ints are given the narrowest format that holds every
     value seen, so ``[1, 2, 100000]`` is ``'i'``, not a ``'h'`` that fails when encoding.
+    Whole numbers and floats in one channel make it ``'d'``.
 
     >>> infer_chk_format([1, 2, 3]), infer_chk_format([1, 2, 100000])
     ('h', 'i')
+    >>> infer_chk_format([1, 2.5])
+    'd'
     >>> infer_chk_format([[1, 2.5], [3, 4.5]]), infer_chk_format([{'a': 1, 'b': 2.5}])
     ('hd', 'hd')
     >>> infer_chk_format(['a'])

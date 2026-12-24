@@ -484,7 +484,8 @@ def specs_from_frames(frames: Frames, *, peek: int = 1000):
     The format is read from the values seen: all of them when ``frames`` has a length (a
     list, an array), else the first ``peek`` frames. Python ints get the narrowest of
     ``'h'``, ``'i'``, ``'q'`` that holds them, and numpy scalars and arrays their own
-    dtype's format (``float32`` is ``'f'``). Types are looked up in an open registry:
+    dtype's format (``float32`` is ``'f'``). Whole numbers mixed with floats in one channel
+    make it ``'d'``. Types are looked up in an open registry:
     see :func:`recode.register_struct_format`.
 
     >>> specs_from_frames([1, 2, 100000])[1].chk_format

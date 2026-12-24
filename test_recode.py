@@ -1008,3 +1008,67 @@ def test_24_bit_refuses_what_is_not_bytes(not_bytes):
     for width in (16, 24, 32):
         with pytest.raises(TypeError):
             decode_pcm_bytes(not_bytes, width)
+
+
+def _through_inferred_specs(frames):
+    frames, specs = specs_from_frames(frames)
+    b = ChunkedEncoder(frame_to_chk=specs.frame_to_chk)(frames)
+    return specs.chk_format, ChunkedDecoder(chk_to_frame=specs.chk_to_frame)(b)
+
+
+@pytest.mark.parametrize(
+    "frames, chk_format",
+    [
+        ([1, 2.5], "d"),
+        ([2.5, 1], "d"),
+        ([True, 2], "h"),
+        ([2, True], "h"),
+        ([True, 100000], "i"),
+        ([True, 2.5], "d"),
+        ([True, False], "?"),
+        ([(1, 1), (2.5, 2)], "dh"),
+        ([(True, 0.5), (2, 1)], "hd"),
+    ],
+)
+def test_a_column_of_mixed_numbers_gets_a_format_that_holds_them_all(
+    frames, chk_format
+):
+    assert _through_inferred_specs(frames) == (chk_format, frames)
+
+
+@pytest.mark.parametrize(
+    "types, values, chk_format",
+    [
+        (("int16", "int32"), (1, 70000), "i"),
+        (("int32", "int16"), (70000, 1), "i"),
+        (("uint8", "int8"), (200, -1), "h"),
+        (("int8", "int64"), (1, 2), "q"),
+        (("int8", "int"), (1, 1000), "h"),
+        (("int", "uint8"), (100000, 1), "i"),
+        (("uint64", "int"), (2**63, 1), "Q"),
+        (("int16", "int"), (1, 100000), "i"),
+        (("float32", "float64"), (0.5, 0.1), "d"),
+        (("float32", "int"), (0.5, 2**24 + 1), "d"),
+        (("int", "float32"), (1, 0.5), "d"),
+        (("float32", "float32"), (0.5, 0.25), "f"),
+    ],
+)
+def test_mixed_numpy_scalars_get_a_format_that_holds_them_all(
+    types, values, chk_format
+):
+    np = pytest.importorskip("numpy")
+    frames = [
+        value if name == "int" else getattr(np, name)(value)
+        for name, value in zip(types, values)
+    ]
+    assert _through_inferred_specs(frames) == (chk_format, list(values))
+
+
+def test_whole_numbers_no_single_format_holds_are_refused():
+    with pytest.raises(ValueError, match="does not fit"):
+        specs_from_frames([True, 2**64])
+
+
+def test_a_value_of_an_unknown_type_is_refused_wherever_it_is():
+    with pytest.raises(AttributeError, match="Unknown data format"):
+        specs_from_frames([1, "a"])
