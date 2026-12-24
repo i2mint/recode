@@ -470,7 +470,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">):</span>
         <span class="n">iterator</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">chk_to_frame</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
         <span class="n">frame</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">iterator</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">frame</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="n">frame</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">frame</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">frame</span>
 
@@ -563,10 +563,19 @@
 <span class="sd">    Defines header for serialization of tabluar data</span>
 <span class="sd">    &gt;&gt;&gt; rows = [{'customer': 1}, {'customer': 2}, {'customer': 3}]</span>
 <span class="sd">    &gt;&gt;&gt; assert frame_to_meta(rows) == b'\x08\x00customer'</span>
+
+<span class="sd">    The names are joined with dots, so a name with a dot of its own is refused.</span>
 <span class="sd">    """</span>
     <span class="n">cols</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
-    <span class="n">s</span> <span class="o">=</span> <span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cols</span><span class="p">)</span>
-    <span class="k">return</span> <span class="sa">b</span><span class="s2">""</span> <span class="o">+</span> <span class="n">pack</span><span class="p">(</span><span class="s2">"h"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="o">+</span> <span class="n">s</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span></div>
+    <span class="n">names</span> <span class="o">=</span> <span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cols</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s2">"."</span> <span class="ow">in</span> <span class="n">col</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"the column name </span><span class="si">{</span><span class="n">col</span><span class="si">!r}</span><span class="s2"> has a dot, which separates the names in this "</span>
+                <span class="s2">"header: rename it, or use mk_codec(..., self_describing=True, names=...) "</span>
+                <span class="s2">"and encode tuples of values (bare values for a single column)"</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">pack</span><span class="p">(</span><span class="s2">"h"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">))</span> <span class="o">+</span> <span class="n">names</span></div>
 
 
 
@@ -798,7 +807,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=8a47a6c3"></script>
+</div><script src="../../_static/documentation_options.js?v=28305784"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

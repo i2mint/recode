@@ -1,4 +1,4 @@
-> built 2026-12-24 03:21 UTC from c6987d0 (master) · recode 0.1.47. Details: build_info.json
+> built 2026-12-24 03:28 UTC from cae8de9 (master) · recode 0.1.48. Details: build_info.json
 
 # index.html.md
 
@@ -1482,6 +1482,8 @@ Defines header for serialization of tabluar data
 >>> assert frame_to_meta(rows) == b'\x08\x00customer'
 ```
 
+The names are joined with dots, so a name with a dot of its own is refused.
+
 ### recode.base.meta_to_frame(meta)
 
 Deserializes header for deserialization of tabular data
@@ -2055,18 +2057,16 @@ Looks the type up in the registry of [`recode.formats`](_autosummary/recode.form
 
 # About this build
 
-This documentation was built on **2026-12-24 03:21 UTC** from commit c6987d0 on branch master, for **recode 0.1.47** (from pyproject.toml).
+This documentation was built on **2026-12-24 03:28 UTC** from commit cae8de9 on branch master, for **recode 0.1.48** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.47) is behind the latest release on PyPI (0.1.48): `pip install recode` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c6987d00bc77870308a93337b6d82f345b741f58 |
+| Commit              | cae8de9a2cf0eb82812fb6d0f52e7b0550530baf |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2077,9 +2077,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/recode                                                                 |
-| Run          | 51499486028                                                                   |
+| Run          | 51500528927                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | c6987d00bc77870308a93337b6d82f345b741f58 (in the history of the built commit) |
+| Event commit | cae8de9a2cf0eb82812fb6d0f52e7b0550530baf (in the history of the built commit) |
 
 ## Tools
 
@@ -2104,13 +2104,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.48, newer than the documented version (0.1.47).
+Latest release: 0.1.48, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/recode && cd recode
-git checkout c6987d00bc77870308a93337b6d82f345b741f58
+git checkout cae8de9a2cf0eb82812fb6d0f52e7b0550530baf
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

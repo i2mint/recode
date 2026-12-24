@@ -190,6 +190,8 @@ Defines header for serialization of tabluar data
 >>> assert frame_to_meta(rows) == b'\x08\x00customer'
 ```
 
+The names are joined with dots, so a name with a dot of its own is refused.
+
 ### recode.base.meta_to_frame(meta)
 
 Deserializes header for deserialization of tabular data

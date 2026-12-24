@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T03:21:37Z",
+  "built_at": "2026-12-24T03:28:40Z",
   "package": {
     "name": "recode",
-    "version": "0.1.47",
+    "version": "0.1.48",
     "display_name": "recode",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "c6987d00bc77870308a93337b6d82f345b741f58",
-    "short_commit": "c6987d0",
+    "commit": "cae8de9a2cf0eb82812fb6d0f52e7b0550530baf",
+    "short_commit": "cae8de9",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/recode",
-    "commit_url": "https://github.com/i2mint/recode/commit/c6987d00bc77870308a93337b6d82f345b741f58",
+    "commit_url": "https://github.com/i2mint/recode/commit/cae8de9a2cf0eb82812fb6d0f52e7b0550530baf",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/recode",
-    "sha": "c6987d00bc77870308a93337b6d82f345b741f58",
+    "sha": "cae8de9a2cf0eb82812fb6d0f52e7b0550530baf",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51499486028",
-    "run_url": "https://github.com/i2mint/recode/actions/runs/51499486028",
+    "run_id": "51500528927",
+    "run_url": "https://github.com/i2mint/recode/actions/runs/51500528927",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.1.48",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/recode && cd recode\ngit checkout c6987d00bc77870308a93337b6d82f345b741f58\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/recode && cd recode\ngit checkout cae8de9a2cf0eb82812fb6d0f52e7b0550530baf\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.1.47) is behind the latest release on PyPI (0.1.48): `pip install recode` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }
