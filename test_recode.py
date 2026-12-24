@@ -1,3 +1,5 @@
+from decimal import Decimal
+from fractions import Fraction
 from recode import (
     ChunkedEncoder,
     MetaEncoder,
@@ -1042,7 +1044,11 @@ def test_a_column_of_mixed_numbers_gets_a_format_that_holds_them_all(
         (("int16", "int32"), (1, 70000), "i"),
         (("int32", "int16"), (70000, 1), "i"),
         (("uint8", "int8"), (200, -1), "h"),
-        (("int8", "int64"), (1, 2), "q"),
+        (("int8", "int64"), (1, 2), "b"),
+        (("int8", "int64"), (1, 200), "q"),
+        (("uint32", "int"), (5, -1), "i"),
+        (("bool_", "int"), (True, 1), "?"),
+        (("bool_", "int"), (True, 2), "d"),
         (("int8", "int"), (1, 1000), "h"),
         (("int", "uint8"), (100000, 1), "i"),
         (("uint64", "int"), (2**63, 1), "Q"),
@@ -1072,3 +1078,38 @@ def test_whole_numbers_no_single_format_holds_are_refused():
 def test_a_value_of_an_unknown_type_is_refused_wherever_it_is():
     with pytest.raises(AttributeError, match="Unknown data format"):
         specs_from_frames([1, "a"])
+
+
+@pytest.mark.parametrize(
+    "frames",
+    [
+        [0.5, Decimal("2.5")],
+        [0.5, Fraction(1, 2)],
+        [(1, 0.5), (2, Decimal("1.5"))],
+        [True, 1],
+        [0.5, 2**60],
+    ],
+)
+def test_a_mix_the_first_format_holds_keeps_it(frames):
+    first = frames[0]
+    expected = specs_from_frames([first])[1].chk_format
+    assert _through_inferred_specs(frames) == (expected, frames)
+
+
+@pytest.mark.parametrize("frames", [[2**53 + 1, 0.5], [2**53 + 1, float("nan")]])
+def test_a_mix_that_would_be_rounded_is_refused(frames):
+    with pytest.raises(ValueError, match="mixes int, float"):
+        specs_from_frames(frames)
+
+
+def test_the_range_of_an_int_subclass_is_read_too():
+    class Count(int):
+        pass
+
+    assert _through_inferred_specs([Count(70000)]) == ("i", [70000])
+
+
+@pytest.mark.parametrize("frames", [[True, "a"], [1, None], [0.5, "a"]])
+def test_what_is_not_a_number_is_refused_after_one(frames):
+    with pytest.raises(AttributeError, match="Unknown data format"):
+        specs_from_frames(frames)

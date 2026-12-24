@@ -201,36 +201,67 @@ def widen_int_format(values: Iterable[int], *, base: str = "h") -> str:
     )
 
 
-def _holds(fmt: str, values: list) -> bool:
-    """Whether every one of ``values`` can be packed as ``fmt``."""
+def _packs(fmt: str, values: list, *, exactly: bool = False) -> bool:
+    """Whether ``values`` can be packed as ``fmt`` (``exactly``: and read back equal)."""
+    run = f"{len(values)}{fmt}"
     try:
-        struct.pack(f"{len(values)}{fmt}", *values)
-    except struct.error:
+        packed = struct.pack(run, *values)
+    except (struct.error, OverflowError, TypeError):
         return False
-    return True
+    return not exactly or all(
+        v == w or (v != v and w != w)  # nan is not equal to itself
+        for v, w in zip(values, struct.unpack(run, packed))
+    )
 
 
 def _column_format(values: list) -> str:
     """The format of one channel, from every value seen in it.
 
-    Values of one kind keep the format of their type, Python ints the narrowest that holds
-    them all. Numbers of several kinds get a format that holds them all: ``'d'`` when there
-    is a float among them, else one for whole numbers, no narrower than any of theirs.
+    The format of the first value's type, when it holds them all. Else whole numbers get
+    a wider one, and a mix with floats ``'d'``. A mix that no format holds exactly is
+    refused, but for a channel that starts with a ``'d'``: there, rounding is expected.
 
     >>> _column_format([1, 2.5]), _column_format([True, 2]), _column_format([True, False])
     ('d', 'h', '?')
+    >>> _column_format([2**53 + 1, 0.5])
+    Traceback (most recent call last):
+        ...
+    ValueError: no struct format holds every value of a channel that mixes int, float
     """
     types = dict.fromkeys(map(type, values))
-    formats = list(dict.fromkeys(map(struct_format_of, types)))
-    first = formats[0]
-    if len(formats) == 1 and not (int in types and first in _WHOLE_NUMBER_FORMATS):
+    first = struct_format_of(type(values[0]))
+    formats = {first}
+    for t in types:
+        try:
+            formats.add(struct_format_of(t))
+        except KeyError:
+            # not a registered type, but it may convert itself (a Decimal among floats);
+            # '?' says nothing, since it takes any object
+            if first != "?" and _packs(first, values):
+                return first
+            raise
+    has_ints = any(issubclass(t, int) and t is not bool for t in types)
+    if len(formats) == 1 and not (has_ints and first in _WHOLE_NUMBER_FORMATS):
         return first
-    if not _NUMBER_FORMATS.issuperset(formats):
-        return first  # a registered format that is not a number's: nothing to widen
-    if not _FLOAT_FORMATS.isdisjoint(formats):
+    if first == "d" or not _NUMBER_FORMATS.issuperset(formats):
+        return first
+    if _packs(first, values, exactly=True):
+        return first
+    if _FLOAT_FORMATS.isdisjoint(formats):
+        widest = max(formats - {"?"}, key=struct.calcsize)
+        if _packs(widest, values, exactly=True):
+            return widest
+        size = struct.calcsize(widest)
+        base = next(f for f in INT_FORMATS if struct.calcsize(f) >= size)
+        wider = widen_int_format(values, base=base)
+        if _packs(wider, values, exactly=True):
+            return wider
+    if _packs("d", values, exactly=True):  # also takes numpy bools among whole numbers
         return "d"
-    widest = max((f for f in formats if f != "?"), key=struct.calcsize)
-    return widest if _holds(widest, values) else widen_int_format(values, base=widest)
+    raise ValueError(
+        "no struct format holds every value of a channel that mixes "
+        + ", ".join(t.__name__ for t in types)
+    )
 
 
 def infer_chk_format(head: list) -> str:
