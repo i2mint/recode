@@ -1179,7 +1179,10 @@ def test_a_registered_type_that_only_converts_itself_keeps_its_format(monkeypatc
     assert _through_inferred_specs([Index(), 1]) == ("h", [1, 1])
     assert _through_inferred_specs([1, Index()]) == ("h", [1, 1])
     assert _through_inferred_specs([Volt(), 0.5]) == ("f", [1.0, 0.5])
-    assert _through_inferred_specs([Letter(b"a"), bytearray(b"b")]) == ("s", [b"a", b"b"])
+    assert _through_inferred_specs([Letter(b"a"), bytearray(b"b")]) == (
+        "s",
+        [b"a", b"b"],
+    )
     assert specs_from_frames([Letter(b"a"), 1])[1].chk_format == "s"
 
 
