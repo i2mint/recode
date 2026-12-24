@@ -213,7 +213,7 @@ class ChunkedDecoder(Decoder):
     def __call__(self, b: bytes):
         iterator = self.chk_to_frame(b)
         frame = list(iterator)
-        if len(frame[0]) == 1:
+        if frame and len(frame[0]) == 1:
             frame = [item[0] for item in frame]
         return frame
 
@@ -297,10 +297,18 @@ def frame_to_meta(frame):
     Defines header for serialization of tabluar data
     >>> rows = [{'customer': 1}, {'customer': 2}, {'customer': 3}]
     >>> assert frame_to_meta(rows) == b'\x08\x00customer'
+
+    The names are joined with dots, so a name with a dot of its own is refused.
     """
     cols = list(frame[0].keys())
-    s = ".".join(cols)
-    return b"" + pack("h", len(s)) + s.encode()
+    for col in cols:
+        if "." in col:
+            raise ValueError(
+                f"the column name {col!r} has a dot, which separates the names in this "
+                "header: rename it, or use mk_codec(..., self_describing=True, names=...)"
+            )
+    names = ".".join(cols).encode()
+    return pack("h", len(names)) + names
 
 
 def meta_to_frame(meta):
