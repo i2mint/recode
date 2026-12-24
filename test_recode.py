@@ -1164,6 +1164,47 @@ def test_what_is_not_a_number_is_refused_after_one(frames):
         specs_from_frames(frames)
 
 
+@pytest.mark.parametrize("chk_format", ["h", "hh", "<d", "hdh"])
+def test_an_empty_stream_round_trips(chk_format):
+    from recode import mk_codec
+
+    encode, decode = mk_codec(chk_format)
+    assert encode([]) == b""
+    assert decode(b"") == []
+
+
+def _table_codec(chk_format):
+    specs = StructCodecSpecs(chk_format)
+    return (
+        MetaEncoder(frame_to_chk=specs.frame_to_chk, frame_to_meta=frame_to_meta),
+        MetaDecoder(chk_to_frame=specs.chk_to_frame, meta_to_frame=meta_to_frame),
+    )
+
+
+@pytest.mark.parametrize(
+    "names", [("é",), ("température", "été"), ("温度", "x"), ("a", "🎵")]
+)
+def test_column_names_outside_ascii_round_trip(names):
+    encode, decode = _table_codec("h" * len(names))
+    table = [dict(zip(names, (1, 2))), dict(zip(names, (3, 4)))]
+    assert decode(encode(table)) == table
+
+
+def test_a_table_with_plain_names_is_written_and_read_as_it_always_was():
+    encode, decode = _table_codec("hh")
+    table = [{"foo": 1, "bar": 2}]
+    assert encode(table) == b"\x07\x00foo.bar\x01\x00\x02\x00"
+    assert decode(b"\x07\x00foo.bar\x01\x00\x02\x00") == table
+
+
+@pytest.mark.parametrize("name", ["a.b", ".", "x."])
+def test_a_column_name_with_a_dot_is_refused(name):
+    encode, _ = _table_codec("hh")
+    with pytest.raises(ValueError, match="self_describing") as e:
+        encode([{"ok": 1, name: 2}])
+    assert repr(name) in str(e.value)
+
+
 @pytest.mark.parametrize("width_bytes, n_channels", [(1, 1), (2, 1), (2, 3), (3, 2)])
 @pytest.mark.parametrize("nframes", [0, 1, 100])
 def test_a_wav_header_declares_the_frames_asked_for(width_bytes, n_channels, nframes):
