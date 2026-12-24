@@ -307,7 +307,7 @@ def frame_to_meta(frame):
             raise ValueError(
                 f"the column name {col!r} has a dot, which separates the names in this "
                 "header: rename it, or use mk_codec(..., self_describing=True, names=...) "
-                "and encode each row as a tuple of its values"
+                "and encode tuples of values (bare values for a single column)"
             )
     return pack("h", len(names)) + names
 
