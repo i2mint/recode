@@ -276,7 +276,7 @@ def _column_format(values: list) -> str:
         wider = widen_int_format(whole_numbers, base=base)
         if _packs(wider, values, exactly=True):
             return wider
-    if _packs("d", values, exactly=True):  # also takes numpy bools among whole numbers
+    if _packs("d", values, exactly=True):  # for some numpy, bools among whole numbers
         return "d"
     raise ValueError(
         "no struct format holds every value of a channel that mixes "

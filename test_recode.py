@@ -1047,16 +1047,12 @@ def test_a_column_of_mixed_numbers_gets_a_format_that_holds_them_all(
         (("int8", "int64"), (1, 2), "b"),
         (("int8", "int64"), (1, 200), "q"),
         (("uint32", "int"), (5, -1), "i"),
-        (("bool_", "int64"), (True, 5), "d"),
-        (("int64", "bool_"), (5, True), "d"),
-        (("int", "bool_"), (2**40, True), "d"),
         (("uint8", "uint16"), (1, 40000), "H"),
         (("int8", "uint16", "int16"), (1, 200, 300), "h"),
         (("float32", "float"), (1.0, 1e300), "d"),
         (("float16", "int"), (1.0, 2**300), "d"),
         (("int8", "uint16", "int16"), (-1, 200, 300), "h"),
         (("bool_", "int"), (True, 1), "?"),
-        (("bool_", "int"), (True, 2), "d"),
         (("int8", "int"), (1, 1000), "h"),
         (("int", "uint8"), (100000, 1), "i"),
         (("uint64", "int"), (2**63, 1), "Q"),
@@ -1076,6 +1072,26 @@ def test_mixed_numpy_scalars_get_a_format_that_holds_them_all(
         for name, value in zip(types, values)
     ]
     assert _through_inferred_specs(frames) == (chk_format, list(values))
+
+
+@pytest.mark.parametrize(
+    "types, values, whole_number_format",
+    [
+        (("bool_", "int64"), (True, 5), "q"),
+        (("int64", "bool_"), (5, True), "q"),
+        (("int", "bool_"), (2**40, True), "q"),
+        (("bool_", "int"), (True, 2), "h"),
+    ],
+)
+def test_numpy_bools_among_whole_numbers_keep_their_values(
+    types, values, whole_number_format
+):
+    np = pytest.importorskip("numpy")
+    frames = [v if t == "int" else getattr(np, t)(v) for t, v in zip(types, values)]
+    chk_format, decoded = _through_inferred_specs(frames)
+    # "d" with the versions of numpy whose bools struct cannot pack as whole numbers
+    assert chk_format in (whole_number_format, "d")
+    assert decoded == list(values)
 
 
 def test_whole_numbers_no_single_format_holds_are_refused():
