@@ -19,14 +19,21 @@ looked up by dtype, so ``np.float32`` gives ``'f'`` and ``np.uint8`` gives ``'B'
 
 from __future__ import annotations
 
+import operator
 import struct
+import sys
 from collections.abc import Iterable, Iterator, Mapping
+from numbers import Number
 from typing import Any
 
 #: The signed formats an unconstrained Python ``int`` is widened through, narrowest first.
 INT_FORMATS = ("h", "i", "q")
 #: Used only when a value does not fit the signed ones but is a non-negative 64-bit int.
 BIGGEST_UNSIGNED_FORMAT = "Q"
+
+_FLOAT_FORMATS = frozenset("efd")
+_WHOLE_NUMBER_FORMATS = frozenset("bBhHiIlLqQ")
+_NUMBER_FORMATS = _FLOAT_FORMATS | _WHOLE_NUMBER_FORMATS | {"?"}
 
 _BYTE_ORDER_PREFIXES = "@=<>!"
 
@@ -197,12 +204,84 @@ def widen_int_format(values: Iterable[int], *, base: str = "h") -> str:
     )
 
 
+def _plain(value: Any) -> Any:
+    """The Python value of a numpy scalar (which compares by rounding), else ``value``."""
+    np = sys.modules.get("numpy")
+    return value.item() if np is not None and isinstance(value, np.generic) else value
+
+
+def _packs(fmt: str, values: list, *, exactly: bool = False) -> bool:
+    """Whether ``values`` can be packed as ``fmt`` (``exactly``: and read back equal).
+
+    What is not a number (a registered type of the user's) may not compare to what is read
+    back, so its format is trusted. Not ``'?'``, though, which takes any object.
+    """
+    codec = struct.Struct(fmt)
+    try:
+        for value in values:
+            packed = codec.pack(value)
+            if exactly:
+                (back,) = codec.unpack(packed)
+                value = _plain(value)
+                same = value == back or (value != value and back != back)  # nan
+                if not same and (fmt == "?" or isinstance(value, Number)):
+                    return False
+    except (struct.error, OverflowError, TypeError):
+        return False
+    return True
+
+
 def _column_format(values: list) -> str:
-    """The format of one channel from the values seen in it (range-aware for Python ints)."""
-    fmt = struct_format_of(type(values[0]))
-    if fmt == _registry[int] and all(type(v) is int for v in values):
-        return widen_int_format(values, base=fmt)
-    return fmt
+    """The format of one channel, from every value seen in it.
+
+    The format of the first value's type, when it holds them all. Else whole numbers get
+    a wider one, and a mix with floats ``'d'``. A mix that no format holds exactly is
+    refused, but for a channel that starts with a ``'d'``: there, rounding is expected.
+
+    >>> _column_format([1, 2.5]), _column_format([True, 2]), _column_format([True, False])
+    ('d', 'h', '?')
+    >>> _column_format([2**53 + 1, 0.5])
+    Traceback (most recent call last):
+        ...
+    ValueError: no struct format holds every value of a channel that mixes int, float
+    """
+    types = dict.fromkeys(map(type, values))
+    first = struct_format_of(type(values[0]))
+    if set(types) == {int}:
+        return widen_int_format(values, base=first)
+    formats = {first}
+    for t in types:
+        try:
+            formats.add(struct_format_of(t))
+        except KeyError:
+            # not a registered type, but it may convert itself (a Decimal among floats)
+            if _packs(first, values, exactly=first == "?"):
+                return first
+            raise
+    has_ints = any(issubclass(t, int) and t is not bool for t in types)
+    if len(formats) == 1 and not (has_ints and first in _WHOLE_NUMBER_FORMATS):
+        return first
+    if first == "d" or not _NUMBER_FORMATS.issuperset(formats):
+        return first
+    if _packs(first, values, exactly=True):
+        return first
+    if _FLOAT_FORMATS.isdisjoint(formats):
+        # of two formats of one size, the signed one: its letter is the lower case
+        widest = max(formats - {"?"}, key=lambda f: (struct.calcsize(f), f))
+        if _packs(widest, values, exactly=True):
+            return widest
+        size = struct.calcsize(widest)
+        base = next(f for f in INT_FORMATS if struct.calcsize(f) >= size)
+        whole_numbers = [operator.index(_plain(v)) for v in values]
+        wider = widen_int_format(whole_numbers, base=base)
+        if _packs(wider, values, exactly=True):
+            return wider
+    if _packs("d", values, exactly=True):  # for some numpy, bools among whole numbers
+        return "d"
+    raise ValueError(
+        "no struct format holds every value of a channel that mixes "
+        + ", ".join(t.__name__ for t in types)
+    )
 
 
 def infer_chk_format(head: list) -> str:
@@ -211,9 +290,13 @@ def infer_chk_format(head: list) -> str:
     A frame is a scalar (one channel), a sequence or array (one channel per element), or a
     dict (one channel per value). Ints are given the narrowest format that holds every
     value seen, so ``[1, 2, 100000]`` is ``'i'``, not a ``'h'`` that fails when encoding.
+    Whole numbers and floats in one channel make it ``'d'``, unless the first value's
+    format holds them all.
 
     >>> infer_chk_format([1, 2, 3]), infer_chk_format([1, 2, 100000])
     ('h', 'i')
+    >>> infer_chk_format([1, 2.5])
+    'd'
     >>> infer_chk_format([[1, 2.5], [3, 4.5]]), infer_chk_format([{'a': 1, 'b': 2.5}])
     ('hd', 'hd')
     >>> infer_chk_format(['a'])

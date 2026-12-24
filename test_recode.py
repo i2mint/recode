@@ -1,3 +1,5 @@
+from decimal import Decimal
+from fractions import Fraction
 from recode import (
     ChunkedEncoder,
     MetaEncoder,
@@ -1008,6 +1010,190 @@ def test_24_bit_refuses_what_is_not_bytes(not_bytes):
     for width in (16, 24, 32):
         with pytest.raises(TypeError):
             decode_pcm_bytes(not_bytes, width)
+
+
+def _through_inferred_specs(frames):
+    frames, specs = specs_from_frames(frames)
+    b = ChunkedEncoder(frame_to_chk=specs.frame_to_chk)(frames)
+    return specs.chk_format, ChunkedDecoder(chk_to_frame=specs.chk_to_frame)(b)
+
+
+@pytest.mark.parametrize(
+    "frames, chk_format",
+    [
+        ([1, 2.5], "d"),
+        ([2.5, 1], "d"),
+        ([True, 2], "h"),
+        ([2, True], "h"),
+        ([True, 100000], "i"),
+        ([True, 2.5], "d"),
+        ([True, False], "?"),
+        ([(1, 1), (2.5, 2)], "dh"),
+        ([(True, 0.5), (2, 1)], "hd"),
+    ],
+)
+def test_a_column_of_mixed_numbers_gets_a_format_that_holds_them_all(
+    frames, chk_format
+):
+    assert _through_inferred_specs(frames) == (chk_format, frames)
+
+
+@pytest.mark.parametrize(
+    "types, values, chk_format",
+    [
+        (("int16", "int32"), (1, 70000), "i"),
+        (("int32", "int16"), (70000, 1), "i"),
+        (("uint8", "int8"), (200, -1), "h"),
+        (("int8", "int64"), (1, 2), "b"),
+        (("int8", "int64"), (1, 200), "q"),
+        (("uint32", "int"), (5, -1), "i"),
+        (("uint8", "uint16"), (1, 40000), "H"),
+        (("int8", "uint16", "int16"), (1, 200, 300), "h"),
+        (("float32", "float"), (1.0, 1e300), "d"),
+        (("float16", "int"), (1.0, 2**300), "d"),
+        (("int8", "uint16", "int16"), (-1, 200, 300), "h"),
+        (("bool_", "int"), (True, 1), "?"),
+        (("int8", "int"), (1, 1000), "h"),
+        (("int", "uint8"), (100000, 1), "i"),
+        (("uint64", "int"), (2**63, 1), "Q"),
+        (("int16", "int"), (1, 100000), "i"),
+        (("float32", "float64"), (0.5, 0.1), "d"),
+        (("float32", "int"), (0.5, 2**24 + 1), "d"),
+        (("int", "float32"), (1, 0.5), "d"),
+        (("float32", "float32"), (0.5, 0.25), "f"),
+    ],
+)
+def test_mixed_numpy_scalars_get_a_format_that_holds_them_all(
+    types, values, chk_format
+):
+    np = pytest.importorskip("numpy")
+    frames = [
+        value if name in ("int", "float") else getattr(np, name)(value)
+        for name, value in zip(types, values)
+    ]
+    assert _through_inferred_specs(frames) == (chk_format, list(values))
+
+
+@pytest.mark.parametrize(
+    "types, values, whole_number_format",
+    [
+        (("bool_", "int64"), (True, 5), "q"),
+        (("int64", "bool_"), (5, True), "q"),
+        (("int", "bool_"), (2**40, True), "q"),
+        (("bool_", "int"), (True, 2), "h"),
+    ],
+)
+def test_numpy_bools_among_whole_numbers_keep_their_values(
+    types, values, whole_number_format
+):
+    np = pytest.importorskip("numpy")
+    frames = [v if t == "int" else getattr(np, t)(v) for t, v in zip(types, values)]
+    chk_format, decoded = _through_inferred_specs(frames)
+    # "d" with the versions of numpy whose bools struct cannot pack as whole numbers
+    assert chk_format in (whole_number_format, "d")
+    assert decoded == list(values)
+
+
+def test_whole_numbers_no_single_format_holds_are_refused():
+    with pytest.raises(ValueError, match="does not fit"):
+        specs_from_frames([True, 2**64])
+
+
+def test_a_value_of_an_unknown_type_is_refused_wherever_it_is():
+    with pytest.raises(AttributeError, match="Unknown data format"):
+        specs_from_frames([1, "a"])
+
+
+@pytest.mark.parametrize(
+    "frames",
+    [
+        [0.5, Decimal("2.5")],
+        [0.5, Fraction(1, 2)],
+        [(1, 0.5), (2, Decimal("1.5"))],
+        [True, 1],
+        [True, Decimal(1)],
+        [0.5, 2**60],
+        [0.5, 2**53 + 1],
+    ],
+)
+def test_a_mix_the_first_format_holds_keeps_it(frames):
+    expected = specs_from_frames(frames[:1])[1].chk_format
+    chk_format, decoded = _through_inferred_specs(frames)
+    assert chk_format == expected
+    assert [v if isinstance(v, tuple) else float(v) for v in decoded] == [
+        v if isinstance(v, tuple) else float(v) for v in frames
+    ]
+
+
+@pytest.mark.parametrize("frames", [[2**53 + 1, 0.5], [2**53 + 1, float("nan")]])
+def test_a_mix_that_would_be_rounded_is_refused(frames):
+    with pytest.raises(ValueError, match="mixes int, float"):
+        specs_from_frames(frames)
+
+
+@pytest.mark.parametrize("name", ["int64", "uint64"])
+@pytest.mark.parametrize("other", [0.5, "float32", "float64"])
+def test_a_numpy_whole_number_is_not_rounded_either(name, other):
+    np = pytest.importorskip("numpy")
+    other = getattr(np, other)(0.5) if isinstance(other, str) else other
+    with pytest.raises(ValueError, match="no struct format holds"):
+        specs_from_frames([getattr(np, name)(2**53 + 1), other])
+
+
+@pytest.mark.parametrize("registered, chk_format", [("B", "h"), ("q", "q"), ("d", "h")])
+def test_plain_ints_are_widened_from_the_format_registered_for_int(
+    monkeypatch, registered, chk_format
+):
+    from recode import formats
+
+    monkeypatch.setattr(formats, "_registry", {**formats._registry, int: registered})
+    assert _through_inferred_specs([1, 2]) == (chk_format, [1, 2])
+
+
+def test_what_converts_itself_to_a_float_may_be_rounded_as_floats_are():
+    assert _through_inferred_specs([0.5, Decimal("0.1")]) == ("d", [0.5, 0.1])
+
+
+def test_a_gap_among_whole_numbers():
+    chk_format, (one, gap) = _through_inferred_specs([1, float("nan")])
+    assert (chk_format, one) == ("d", 1.0) and gap != gap
+
+
+def test_a_registered_type_that_only_converts_itself_keeps_its_format(monkeypatch):
+    from recode import formats
+
+    class Index:
+        def __index__(self):
+            return 1
+
+    class Volt:
+        def __float__(self):
+            return 1.0
+
+    class Letter(bytes):
+        pass
+
+    monkeypatch.setattr(
+        formats, "_registry", {**formats._registry, Index: "h", Volt: "f", Letter: "s"}
+    )
+    assert _through_inferred_specs([Index(), 1]) == ("h", [1, 1])
+    assert _through_inferred_specs([1, Index()]) == ("h", [1, 1])
+    assert _through_inferred_specs([Volt(), 0.5]) == ("f", [1.0, 0.5])
+    assert _through_inferred_specs([Letter(b"a"), bytearray(b"b")]) == ("s", [b"a", b"b"])
+    assert specs_from_frames([Letter(b"a"), 1])[1].chk_format == "s"
+
+
+def test_the_range_of_an_int_subclass_is_read_too():
+    class Count(int):
+        pass
+
+    assert _through_inferred_specs([Count(70000)]) == ("i", [70000])
+
+
+@pytest.mark.parametrize("frames", [[True, "a"], [1, None], [0.5, "a"]])
+def test_what_is_not_a_number_is_refused_after_one(frames):
+    with pytest.raises(AttributeError, match="Unknown data format"):
+        specs_from_frames(frames)
 
 
 @pytest.mark.parametrize("chk_format", ["h", "hh", "<d", "hdh"])
