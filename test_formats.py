@@ -119,6 +119,16 @@ def test_a_registered_custom_type_is_used_and_subclasses_follow():
     assert specs_from_frames([Meters(1, 2)])[1].chk_format == "d"
 
 
+@pytest.mark.parametrize("nth", [1, 2])
+def test_a_registration_ends_with_its_test(nth):
+    with pytest.raises(KeyError):
+        struct_format_of(Fraction)
+    register_struct_format(Fraction, "d")
+    if np is not None:
+        assert struct_format_of(np.float16) == "e"
+        register_struct_format(np.dtype("float16"), "f")
+
+
 @needs_numpy
 def test_a_registered_numpy_dtype_overrides_and_bad_formats_are_refused():
     register_struct_format(np.dtype("float16"), "f")
