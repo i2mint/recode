@@ -92,6 +92,8 @@ minversion = "6.0"
 testpaths = [
     "recode",
     "test_recode.py",
+    "test_formats.py",
+    "test_header.py",
 ]
 doctest_optionflags = [
     "NORMALIZE_WHITESPACE",
