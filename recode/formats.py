@@ -23,6 +23,7 @@ import operator
 import struct
 import sys
 from collections.abc import Iterable, Iterator, Mapping
+from decimal import InvalidOperation
 from numbers import Number
 from typing import Any
 
@@ -231,6 +232,14 @@ def _packs(fmt: str, values: list, *, exactly: bool = False) -> bool:
     return True
 
 
+def _mixed_channel_error(types, reason: str = "") -> ValueError:
+    # In numpy 2, np.bool_.__name__ is "bool", just like the Python type.
+    numpy_bool = getattr(sys.modules.get("numpy"), "bool_", None)
+    names = ", ".join("numpy.bool_" if t is numpy_bool else t.__name__ for t in types)
+    message = f"no struct format holds every value of a channel that mixes {names}"
+    return ValueError(f"{message} ({reason})" if reason else message)
+
+
 def _column_format(values: list) -> str:
     """The format of one channel, from every value seen in it.
 
@@ -255,8 +264,13 @@ def _column_format(values: list) -> str:
             formats.add(struct_format_of(t))
         except KeyError:
             # not a registered type, but it may convert itself (a Decimal among floats)
-            if _packs(first, values, exactly=first == "?"):
-                return first
+            try:
+                if _packs(first, values, exactly=first == "?"):
+                    return first
+            except InvalidOperation:
+                raise _mixed_channel_error(
+                    types, "invalid decimal comparison"
+                ) from None
             raise
     has_ints = any(issubclass(t, int) and t is not bool for t in types)
     if len(formats) == 1 and not (has_ints and first in _WHOLE_NUMBER_FORMATS):
@@ -265,6 +279,7 @@ def _column_format(values: list) -> str:
         return first
     if _packs(first, values, exactly=True):
         return first
+    reason = ""
     if _FLOAT_FORMATS.isdisjoint(formats):
         # of two formats of one size, the signed one: its letter is the lower case
         widest = max(formats - {"?"}, key=lambda f: (struct.calcsize(f), f))
@@ -272,16 +287,17 @@ def _column_format(values: list) -> str:
             return widest
         size = struct.calcsize(widest)
         base = next(f for f in INT_FORMATS if struct.calcsize(f) >= size)
-        whole_numbers = [operator.index(_plain(v)) for v in values]
+        try:
+            whole_numbers = [operator.index(_plain(v)) for v in values]
+        except TypeError as error:
+            raise _mixed_channel_error(types, str(error)) from None
         wider = widen_int_format(whole_numbers, base=base)
         if _packs(wider, values, exactly=True):
             return wider
+        reason = "struct cannot pack all original values as integers"
     if _packs("d", values, exactly=True):  # for some numpy, bools among whole numbers
         return "d"
-    raise ValueError(
-        "no struct format holds every value of a channel that mixes "
-        + ", ".join(t.__name__ for t in types)
-    )
+    raise _mixed_channel_error(types, reason)
 
 
 def infer_chk_format(head: list) -> str:
