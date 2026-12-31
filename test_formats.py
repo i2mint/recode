@@ -1,6 +1,7 @@
 """The struct-format registry and range-aware inference of ``specs_from_frames`` (i2mint/recode#1)."""
 
 import struct
+from decimal import Decimal
 from fractions import Fraction
 
 import pytest
@@ -143,6 +144,34 @@ def test_a_registered_numpy_dtype_overrides_and_bad_formats_are_refused():
 
 def test_bool_is_its_own_format_not_an_int_one():
     assert struct_format_of(bool) == "?"
+
+
+def test_boolean_without_an_integer_index_names_both_types():
+    class Flag:
+        def __bool__(self):
+            return True
+
+    register_struct_format(Flag, "?")
+    with pytest.raises(ValueError, match="Flag, int"):
+        specs_from_frames([Flag(), 2])
+
+
+@needs_numpy
+def test_numpy_bool_and_an_integer_that_would_round_as_a_double():
+    flag = np.bool_(True)
+    frames = [flag, 2**53 + 1]
+    try:
+        struct.pack("q", flag)
+    except struct.error:
+        with pytest.raises(ValueError, match=r"numpy\.bool_, int.*integer"):
+            specs_from_frames(frames)
+    else:  # Some versions of numpy still allow packing bools as integers.
+        assert _round_trip(frames) == ("q", [1, 2**53 + 1])
+
+
+def test_signaling_nan_among_bools_names_both_types():
+    with pytest.raises(ValueError, match="bool, Decimal"):
+        specs_from_frames([True, Decimal("sNaN")])
 
 
 def test_the_old_names_still_work():
